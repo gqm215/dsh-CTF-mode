@@ -4,15 +4,14 @@
 # DeepSeek Harness, and the mode runtime (12 entries, knowledge pools,
 # blackboard, verification) lives in ~/.agents/ctf-mode/.
 #
-# The one host-plane row is `ctf-wsl-bash`: on Windows it registers a real
-# `bash` tool (WSL Ubuntu, parsed by bash only) beside the built-in `pwsh`
-# tool, so Linux and Windows command strings each reach exactly one
-# interpreter. It is idempotent (skips when a global `bash` already exists)
-# and a no-op off Windows.
+# The host-plane rows are `ctf-wsl-bash` (WSL bash beside pwsh) and
+# `ctf-cli-layer` (the 2.x argv-only CLI tool layer). The CLI row uses
+# scope: ctf, so installers see the tools only in CTF sessions; the operator's
+# profile can mount the same plugin host-wide and disable this row by id.
 #
 # Install: plugin_manager install_bundle target = this directory (absolute).
 # Verify:  plugin_manager list_plugins -> include:preset-ctf active;
-#          dsh --profile desktop --dump-config | grep -E 'preset-ctf|ctf-wsl-bash'
+#          dsh --profile desktop --dump-config | grep -E 'preset-ctf|ctf-wsl-bash|ctf-cli-layer'
 - insert:
     - id: ctf-wsl-bash
       name: ./plugins/wsl-bash.mjs
@@ -20,6 +19,14 @@
         timeoutMs: 120000
         # Fresh WSL shells do not inherit Windows PATH edits; CTF toolchain first.
         pathPrefix: 'export PATH="$HOME/CTF_Lab/Toolchain/bin:$HOME/.local/bin:$HOME/bin:$PATH"; '
+
+- insert:
+    - id: ctf-cli-layer
+      name: ./plugins/cli-layer/index.mjs
+      config:
+        scope: ctf
+        broker: auto
+        maxOutputBytes: 65536
 
 - insert:
     - id: preset-ctf

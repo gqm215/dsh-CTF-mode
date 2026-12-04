@@ -32,6 +32,9 @@ export function apply(ctx, config) {
   const broker = createBrokerPool({ config })
   const disabled = new Set(Array.isArray(config?.disable) ? config.disable : [])
   const enabled = Array.isArray(config?.enable) ? new Set(config.enable) : undefined
+  const when = config?.scope === 'ctf'
+    ? (activation) => activation?.agent?.session?.header?.agentPreset === 'ctf'
+    : undefined
 
   const registerAll = () => {
     const disposers = []
@@ -39,7 +42,10 @@ export function apply(ctx, config) {
       if (enabled !== undefined && !enabled.has(spec.name)) continue
       if (disabled.has(spec.name)) continue
       if (typeof ctx.tools.get === 'function' && ctx.tools.get(spec.name) !== undefined) continue
-      disposers.push(ctx.tools.register(makeDefinition(spec, runner, config, envFor, broker)))
+      disposers.push(ctx.tools.register(
+        makeDefinition(spec, runner, config, envFor, broker),
+        when ? { when } : {},
+      ))
     }
     return () => {
       for (const dispose of disposers) {

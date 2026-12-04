@@ -7,14 +7,15 @@ import { winSpecs } from '../../plugins/cli-layer/manifest-win.mjs'
 const total = wslSpecs.length + winSpecs.length
 
 function fakeCtx({ existing = [] } = {}) {
-  const state = { registered: [], disposed: 0 }
+  const state = { registered: [], options: [], disposed: 0 }
   return {
     state,
     ctx: {
       tools: {
         get: (name) => (existing.includes(name) ? { name } : undefined),
-        register: (definition) => {
+        register: (definition, options = {}) => {
           state.registered.push(definition)
+          state.options.push(options)
           return () => { state.disposed += 1 }
         },
       },
@@ -52,4 +53,19 @@ test('an already-registered name is skipped', () => {
   apply(ctx, {})
   assert.equal(state.registered.length, total - 1)
   assert.ok(!state.registered.some((d) => d.name === 'objdump'))
+})
+
+test('scope ctf gates tools to the CTF preset', () => {
+  const { ctx, state } = fakeCtx()
+  apply(ctx, { scope: 'ctf' })
+  const { when } = state.options[0]
+  assert.equal(typeof when, 'function')
+  assert.equal(when({ agent: { session: { header: { agentPreset: 'ctf' } } } }), true)
+  assert.equal(when({ agent: { session: { header: { agentPreset: 'standard' } } } }), false)
+})
+
+test('default scope registers without a condition', () => {
+  const { ctx, state } = fakeCtx()
+  apply(ctx, {})
+  assert.equal(state.options[0].when, undefined)
 })

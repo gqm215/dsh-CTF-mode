@@ -1,6 +1,20 @@
 # V2 工具底层化基线 — 规格（v2-tool-underlying-base）
 
-状态：draft（2026-12-05）· 分支：`v2-tool-underlying-base` · 上游：`core` 1.1.1（`bad58f2`）
+状态：implemented（2026-12-05）· 分支：`v2-tool-underlying-base` · 上游：`core` 1.1.1（`bad58f2`）
+
+本文是 2.x 底座的规格与实施记录。实现/部署说明见 [CLI-LAYER.md](CLI-LAYER.md)。
+
+## 0. 实施状态
+
+| 切片 | 状态 |
+|---|---|
+| S1 seam + manifest + objdump/strings/tshark | 完成 |
+| S2 33 个 WSL 声明 + builder + PATH 探测 | 完成（33 个真实启动） |
+| S3 7 个 Windows 工具（direct exec） | 完成（6 个真实启动，idat/efind 未自动探测） |
+| S4 broker（stdio 帧/取消/超时/并发/回退） | 完成 |
+| S5 注册代价与调用开销度量 | 完成（[REGISTRATION-COST.md](REGISTRATION-COST.md)） |
+| S6 bundle 行 + profile 文档 + 测试 | 完成（本机 profile 行未部署） |
+| live DSH 挂载验证 | 待做 |
 
 本文是 2.x 底座的第一份可评审规格。它只定义“工具怎么声明、怎么执行、怎么挂载、怎么量”，
 不定义披露策略（那是 `v2-tool-gradual-disclosure-beta` / `v2-key-tool-mount-beta` 的事）。
@@ -193,8 +207,8 @@ run({ side, argv, cwd, env, timeoutMs, signal })
 - **粒度**：每 root 会话树一个（root + 全部子代理共享）；从 `exec.agent.session.header` 沿
   `parentSession` 找 root，找不到退化为 host 全局单例。
 - **启动**：首次 CLI 工具调用懒启动；`wsl.exe -e /usr/bin/env python3 <broker.py>`，
-  stdio 三管道。优先 `ctx.subprocess.spawn` 的 pipe 模式（保留 DSH 生命周期/清理）；
-  不可行再 `node:child_process` + disposer。
+  stdio 三管道。实现使用 `node:child_process` 的原始 pipe，并在插件 unload 时
+  `dispose()` 终止；`ctx.subprocess.spawn` 的 pipe 模式留待 live 验证后再考虑切换。
 - **协议**：`[u32 big-endian len][UTF-8 JSON]`。
   - 请求：`{v:1,id,op:"exec",binary,argv[],cwd,env{},timeoutMs}`
   - 响应：`{id,op:"stdout"|"stderr",data(base64)}` / `{id,op:"exit",code}` / `{id,op:"error",message}`
@@ -251,10 +265,11 @@ run({ side, argv, cwd, env, timeoutMs, signal })
 | S5 | 度量 harness + 报告 | 五项数据；3 题 A/B |
 | S6 | bundle/profile 双层 + 文档 + tag | 队友装 bundle 得 CTF 会话工具；本机全 preset |
 
-## 10. 待核实（实现前）
+## 10. 待核实（实现后）
 
-- `ctx.subprocess.spawn` 的 pipe 模式能否托管长生命周期 broker（及 unload 清理）。
-- `agentPreset(ctx)` 的取法：`exec.agent.session.header.agentPreset` 是否可用；不可用则
-  改为把 bundle 行嵌进 preset 的 plugin 列表。
-- 顶层 patch 能否按 id 关掉嵌套在 preset 内的行（只有上述失败时才需要）。
-- jadx 的“无 shell”启动：`java -cp jadx-*.jar jadx.cli.JadxCLI` 的确切入口。
+- `scope: ctf` 的 `when` 依赖 `activation.agent.session.header.agentPreset`；会话 header 中
+  已确认该字段，tool activation 上下文中的可达性待 live 验证（失败则退回 preset 内嵌行）。
+- `ctx.subprocess.spawn` 的 pipe 模式仍未在 live DSH 验证；当前 broker 用 `child_process`，
+  插件 unload 时 `dispose()` 清理。
+- jadx 已解决：JBR `java -cp jadx-1.5.5-all.jar jadx.cli.JadxCLI`，不经过 `.bat`。
+- 顶层 patch 按 id 关嵌套行的问题已绕开：bundle 的 CLI 行是 host 层 + `scope: ctf`。
