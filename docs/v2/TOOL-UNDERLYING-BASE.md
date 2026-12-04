@@ -14,7 +14,7 @@
 | S4 broker（stdio 帧/取消/超时/并发/回退） | 完成 |
 | S5 注册代价与调用开销度量 | 完成（[REGISTRATION-COST.md](REGISTRATION-COST.md)） |
 | S6 bundle 行 + profile 文档 + 测试 | 完成（本机 profile 行未部署） |
-| live DSH 挂载验证 | 待做 |
+| live DSH 挂载验证 | 完成（dev bundle 2 工具，已移除）；全量/scope ctf 待做 |
 
 本文是 2.x 底座的第一份可评审规格。它只定义“工具怎么声明、怎么执行、怎么挂载、怎么量”，
 不定义披露策略（那是 `v2-tool-gradual-disclosure-beta` / `v2-key-tool-mount-beta` 的事）。
@@ -168,7 +168,8 @@ run({ side, argv, cwd, env, timeoutMs, signal })
 - WSL direct：`wsl.exe --cd <posix-cwd> -e /usr/bin/env [K=V...] <binary> <argv...>`
 - Windows direct：`ctx.subprocess.spawn({ argv: [exec, ...argv], cwd })`；无 shell。
 - fixed-shell：`wsl.exe --cd <posix-cwd> -e /bin/sh <常量脚本> <argv...>`；脚本内容固定，
-  模型文本只作为 argv。
+  模型文本只作为 argv。实测所有 WSL 工具 direct 均可运行，没有工具需要通用 fixed-shell；
+  `efind` 的 PowerShell 启动器作为 fixed launcher 在 builder 内实现。
 - 输出：stdout/stderr 合并、按 `maxOutputBytes` 截断、非零附 `[exit code: N]`、超时附
   `[timed out after Xms]`。
 - 取消：`AbortSignal` → 杀进程组（broker 路径）；direct 路径 abort 子进程。

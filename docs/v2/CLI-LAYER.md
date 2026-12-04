@@ -104,10 +104,24 @@ node tools/cli-layer-bench.mjs             # 写 docs/v2/REGISTRATION-COST.md
 已测：40 spec apply 0.15 ms；schema 37.4k chars ≈10.7k tokens；200 spec ≈53.5k tokens；
 no-op 调用 direct 412 ms vs broker 4.3 ms（30 样本）。
 
+## live 验证（2026-12-05）
+
+用临时 dev bundle（host 行，`enable: ['objdump','tshark']`）装入 desktop profile，子会话通过
+**工具接口**（非 bash/pwsh）调用：
+
+- `objdump {file: "/bin/true", mode: "headers"}` → `file format elf64-x86-64`；
+- `tshark {argv: ["-v"]}` → `TShark (Wireshark) 4.6.4.`。
+
+两次均成功；dev bundle 已移除，profile `package.json` 已恢复，工具列表不再包含它们。
+
 ## 已知缺口
 
-- live DSH 挂载尚未做：`scope: ctf` 依赖 `activation.agent.session.header.agentPreset`，
-  该字段在会话 header 中已验证，但 tool activation 上下文中的可达性待 live 验证。
+- 全量 40 工具的 live 挂载未做；dev bundle 只装了 2 个工具。
+- `scope: ctf` 的 live 验证未做：`when` 依赖
+  `activation.agent.session.header.agentPreset`，会话 header 中已验证该字段，tool activation
+  上下文中的可达性待装 CTF preset 验证。
 - 首轮 prompt token 目前是 schema 字符估算，未做真实 usage 前后对比。
 - `idat`/`efind` 未自动探测（IDA 许可证/脚本入口），`cdb` 已实测存在。
+- 所有 WSL 工具 direct 均可运行；唯一 fixed launcher 是 `efind`（`pwsh -File` 常量脚本），
+  在 builder 内实现；通用 `fixed-shell` 字段未启用（实测没有 WSL 工具需要它）。
 - Windows 工具路径是机器相关默认值，换机器用 `config.win` 覆盖。
