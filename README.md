@@ -29,7 +29,7 @@ github:gqm215/dsh-CTF-mode
 **方式 B：钉住完整 commit（插件管理里可显示/执行 git 更新）**
 
 ```text
-github:gqm215/dsh-CTF-mode#f66280b9102534bd9877e27d4af0590933670af7
+github:gqm215/dsh-CTF-mode#4d84fcdf182b69e1e4dfced2abc5785fa4318c3c
 ```
 
 **方式 C：本地目录**：把仓库根目录绝对路径填进「添加插件」。
