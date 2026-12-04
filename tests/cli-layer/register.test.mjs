@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { apply } from '../../plugins/cli-layer/index.mjs'
+import { wslSpecs } from '../../plugins/cli-layer/manifest.mjs'
 
 function fakeCtx({ existing = [] } = {}) {
   const state = { registered: [], disposed: 0 }
@@ -20,18 +21,21 @@ function fakeCtx({ existing = [] } = {}) {
   }
 }
 
-test('registers the baseline tools on win32', () => {
+test('registers every WSL spec on win32', () => {
   const { ctx, state } = fakeCtx()
   apply(ctx, {})
-  assert.deepEqual(state.registered.map((d) => d.name), ['objdump', 'strings', 'tshark'])
+  assert.equal(state.registered.length, wslSpecs.length)
+  assert.ok(state.registered.some((d) => d.name === 'objdump'))
+  assert.ok(state.registered.some((d) => d.name === 'ghidra-headless'))
   assert.equal(state.registered[0].parameters.additionalProperties, false)
   assert.equal(typeof state.registered[0].execute, 'function')
 })
 
 test('disable list skips a tool', () => {
   const { ctx, state } = fakeCtx()
-  apply(ctx, { disable: ['strings'] })
-  assert.deepEqual(state.registered.map((d) => d.name), ['objdump', 'tshark'])
+  apply(ctx, { disable: ['strings', 'nm'] })
+  assert.equal(state.registered.length, wslSpecs.length - 2)
+  assert.ok(!state.registered.some((d) => d.name === 'strings'))
 })
 
 test('enable list is an allowlist', () => {
@@ -43,5 +47,6 @@ test('enable list is an allowlist', () => {
 test('an already-registered name is skipped', () => {
   const { ctx, state } = fakeCtx({ existing: ['objdump'] })
   apply(ctx, {})
-  assert.deepEqual(state.registered.map((d) => d.name), ['strings', 'tshark'])
+  assert.equal(state.registered.length, wslSpecs.length - 1)
+  assert.ok(!state.registered.some((d) => d.name === 'objdump'))
 })

@@ -1,151 +1,490 @@
-/** Tool declarations for the cli-layer baseline (slice 1: objdump, strings, tshark). */
+/** WSL tool declarations for the cli-layer baseline (33 tools). */
 
-import { toPosix } from './lib.mjs'
+import * as B from './builders.mjs'
 
-function requireField(args, key, tool) {
-  const value = args[key]
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`${tool}: "${key}" is required unless argv is given`)
-  }
-  return value
+const str = (description) => ({ type: 'string', description })
+const int = (description) => ({ type: 'integer', description })
+const bool = (description) => ({ type: 'boolean', description })
+const arr = (description) => ({ type: 'array', items: { type: 'string' }, description })
+const env = {
+  type: 'object',
+  additionalProperties: true,
+  description: 'Environment overrides (e.g. LD_LIBRARY_PATH); names must be valid.',
 }
 
-function buildObjdump(args) {
-  if (Array.isArray(args.argv)) return { binary: 'objdump', argv: args.argv }
-  const file = requireField(args, 'file', 'objdump')
-  const mode = typeof args.mode === 'string' ? args.mode : 'disassemble'
-  const argv = []
-  switch (mode) {
-    case 'disassemble':
-      argv.push('-d', '-M', 'intel')
-      break
-    case 'headers':
-      argv.push('-h')
-      break
-    case 'sections':
-      argv.push('-S')
-      break
-    case 'section':
-      argv.push('-s', '-j', requireField(args, 'section', 'objdump'))
-      break
-    case 'symbols':
-      argv.push('-t')
-      break
-    case 'all':
-      argv.push('-x')
-      break
-    default:
-      throw new Error(`objdump: unknown mode "${mode}"`)
-  }
-  if (Array.isArray(args.extraArgs)) argv.push(...args.extraArgs)
-  argv.push(toPosix(file))
-  return { binary: 'objdump', argv }
-}
+const missing = 'Availability: not installed in the current WSL toolchain; the call returns an error when missing.'
 
-function buildStrings(args) {
-  if (Array.isArray(args.argv)) return { binary: 'strings', argv: args.argv }
-  const file = requireField(args, 'file', 'strings')
-  const argv = ['-a']
-  if (args.minLength !== undefined) argv.push('-n', String(args.minLength))
-  if (typeof args.encoding === 'string') argv.push('-e', args.encoding)
-  if (typeof args.offset === 'string') argv.push('-t', args.offset)
-  if (Array.isArray(args.extraArgs)) argv.push(...args.extraArgs)
-  argv.push(toPosix(file))
-  return { binary: 'strings', argv }
-}
-
-function buildTshark(args) {
-  if (Array.isArray(args.argv)) return { binary: 'tshark', argv: args.argv }
-  const pcap = requireField(args, 'pcap', 'tshark')
-  const argv = ['-n', '-r', toPosix(pcap)]
-  if (typeof args.captureFilter === 'string' && args.captureFilter.length > 0) {
-    argv.push('-f', args.captureFilter)
-  }
-  if (typeof args.displayFilter === 'string' && args.displayFilter.length > 0) {
-    argv.push('-Y', args.displayFilter)
-  }
-  if (args.limit !== undefined) argv.push('-c', String(args.limit))
-  if (Array.isArray(args.fields) && args.fields.length > 0) {
-    argv.push('-T', 'fields')
-    for (const field of args.fields) argv.push('-e', String(field))
-  }
-  if (typeof args.stats === 'string' && args.stats.length > 0) {
-    argv.push('-q', '-z', args.stats)
-  }
-  if (Array.isArray(args.extraArgs)) argv.push(...args.extraArgs)
-  return { binary: 'tshark', argv }
-}
-
-export const specs = [
+export const wslSpecs = [
+  {
+    name: 'gdb',
+    side: 'wsl',
+    category: ['reverse', 'pwn'],
+    description: [
+      'Run gdb in batch mode (WSL, argv-only).',
+      'Defaults: `-q -nx -batch`; each commands entry is `-ex <cmd>`; program/programArgs use `--args`.',
+      '`env` sets environment variables (e.g. LD_LIBRARY_PATH). `argv` overrides everything.',
+    ].join('\n'),
+    params: {
+      program: str('Program to debug (Windows or POSIX path).'),
+      commands: arr('gdb commands, each passed as -ex.'),
+      programArgs: arr('Arguments after --args (path-looking values are translated).'),
+      env,
+    },
+    timeoutMs: 120000,
+    build: B.gdb('gdb'),
+  },
+  {
+    name: 'gdb-multiarch',
+    side: 'wsl',
+    category: ['reverse', 'pwn'],
+    description: 'Run gdb-multiarch in batch mode (WSL, argv-only). Same fields/defaults as gdb.',
+    params: {
+      program: str('Program to debug.'),
+      commands: arr('gdb commands, each passed as -ex.'),
+      programArgs: arr('Arguments after --args.'),
+      env,
+    },
+    timeoutMs: 120000,
+    build: B.gdb('gdb-multiarch'),
+  },
+  {
+    name: 'radare2',
+    side: 'wsl',
+    category: ['reverse'],
+    description: [
+      'Run radare2 in batch mode (WSL, argv-only).',
+      'Defaults: `-q -2 -e scr.color=0`; `analyze` defaults true (-A); commands are `-c` in order.',
+    ].join('\n'),
+    params: {
+      file: str('Binary to analyze.'),
+      commands: arr('r2 commands, each passed as -c.'),
+      analyze: bool('Run -A analysis; default true.'),
+    },
+    timeoutMs: 180000,
+    build: B.radare2,
+  },
+  {
+    name: 'rabin2',
+    side: 'wsl',
+    category: ['reverse'],
+    description: [
+      'Run rabin2 on a file (WSL, argv-only).',
+      'Modes: info `-I` (default), strings `-z`, sections `-S`, symbols `-s`, entries `-e`, headers `-H`.',
+    ].join('\n'),
+    params: {
+      file: str('Binary to inspect.'),
+      mode: {
+        type: 'string',
+        enum: ['info', 'strings', 'sections', 'symbols', 'entries', 'headers'],
+        description: 'Output mode; default info.',
+      },
+    },
+    timeoutMs: 60000,
+    build: B.rabin2,
+  },
   {
     name: 'objdump',
     side: 'wsl',
     category: ['reverse', 'binary'],
     description: [
       'Run GNU objdump on a file (WSL, argv-only).',
-      'Default mode is `disassemble` -> `-d -M intel`; modes: headers `-h`, sections `-S`, section `-s -j <section>`, symbols `-t`, all `-x`.',
-      '`argv` overrides the structured fields; `extraArgs` appends flags.',
+      'Default `-d -M intel`; headers `-h`, sections `-S`, section `-s -j <section>`, symbols `-t`, all `-x`.',
     ].join('\n'),
     params: {
-      file: { type: 'string', description: 'File to inspect (Windows or POSIX path).' },
+      file: str('File to inspect.'),
       mode: {
         type: 'string',
         enum: ['disassemble', 'headers', 'sections', 'section', 'symbols', 'all'],
-        description: 'Output mode; defaults to disassemble.',
+        description: 'Output mode; default disassemble.',
       },
-      section: { type: 'string', description: 'Section name when mode is "section".' },
+      section: str('Section name when mode is section.'),
     },
     timeoutMs: 60000,
-    build: buildObjdump,
+    build: B.objdump,
+  },
+  {
+    name: 'readelf',
+    side: 'wsl',
+    category: ['reverse', 'binary'],
+    description: [
+      'Run readelf on a file (WSL, argv-only).',
+      'Modes: headers `-h` (default), sections `-S`, symbols `-s`, relocs `-r`, dynamic `-d`, program `-l`, all `-a`.',
+    ].join('\n'),
+    params: {
+      file: str('File to inspect.'),
+      mode: {
+        type: 'string',
+        enum: ['headers', 'sections', 'symbols', 'relocs', 'dynamic', 'program', 'all'],
+        description: 'Output mode; default headers.',
+      },
+    },
+    timeoutMs: 60000,
+    build: B.readelf,
   },
   {
     name: 'strings',
     side: 'wsl',
     category: ['reverse', 'binary'],
-    description: [
-      'List printable strings in a file (WSL, argv-only).',
-      'Defaults: `-a` (all sections), `-n 4`. `minLength` -> `-n`, `encoding` -> `-e`, `offset` -> `-t`.',
-      '`argv` overrides the structured fields; `extraArgs` appends flags.',
-    ].join('\n'),
+    description: 'List printable strings (WSL, argv-only). Defaults: `-a -n 4`; minLength→-n, encoding→-e, offset→-t.',
     params: {
-      file: { type: 'string', description: 'File to scan (Windows or POSIX path).' },
-      minLength: { type: 'integer', minimum: 1, description: 'Minimum string length; default 4.' },
-      encoding: {
-        type: 'string',
-        enum: ['s', 'S', 'b', 'l', 'B', 'L'],
-        description: 'Character encoding passed to -e.',
-      },
-      offset: {
-        type: 'string',
-        enum: ['d', 'o', 'x'],
-        description: 'Print offset in decimal/octal/hex (-t).',
-      },
+      file: str('File to scan.'),
+      minLength: int('Minimum string length; default 4.'),
+      encoding: { type: 'string', enum: ['s', 'S', 'b', 'l', 'B', 'L'], description: 'Character encoding (-e).' },
+      offset: { type: 'string', enum: ['d', 'o', 'x'], description: 'Offset radix (-t).' },
     },
     timeoutMs: 60000,
-    build: buildStrings,
+    build: B.simple({
+      binary: 'strings',
+      defaults: ['-a'],
+      flags: [
+        { key: 'minLength', flag: '-n' },
+        { key: 'encoding', flag: '-e' },
+        { key: 'offset', flag: '-t' },
+      ],
+      positionals: [{ key: 'file', path: true }],
+    }),
+  },
+  {
+    name: 'nm',
+    side: 'wsl',
+    category: ['reverse', 'binary'],
+    description: 'List symbols with nm (WSL, argv-only). dynamic→-D, definedOnly→--defined-only.',
+    params: {
+      file: str('File to inspect.'),
+      dynamic: bool('Read dynamic symbols (-D).'),
+      definedOnly: bool('Only defined symbols.'),
+    },
+    timeoutMs: 60000,
+    build: B.nm,
+  },
+  {
+    name: 'ghidra-headless',
+    side: 'wsl',
+    category: ['reverse'],
+    description: [
+      'Run Ghidra analyzeHeadless (WSL, argv-only).',
+      '`projectDir projectName -import <file>`; optional `-postScript`, `-scriptPath`, `-deleteProject`.',
+      'First import+analysis is slow; reuse projectDir/projectName to avoid re-analysis.',
+    ].join('\n'),
+    params: {
+      projectDir: str('Ghidra project directory.'),
+      projectName: str('Ghidra project name.'),
+      importFile: str('Binary to import.'),
+      postScript: str('Post-script name.'),
+      scriptPath: str('Script search path.'),
+      deleteProject: bool('Delete the project after the run.'),
+    },
+    timeoutMs: 900000,
+    build: B.ghidra,
+  },
+  {
+    name: 'ROPgadget',
+    side: 'wsl',
+    category: ['pwn', 'reverse'],
+    description: 'Find ROP gadgets (WSL, argv-only). `binary` maps to `--binary`; extraArgs appends flags.',
+    params: {
+      binary: str('Binary to scan.'),
+    },
+    timeoutMs: 60000,
+    build: B.ropgadget,
+  },
+  {
+    name: 'qemu-user',
+    side: 'wsl',
+    category: ['pwn', 'reverse'],
+    description: 'Run a foreign-architecture binary under qemu-user (WSL, argv-only). `arch` selects qemu-<arch>.',
+    params: {
+      arch: {
+        type: 'string',
+        enum: ['arm', 'aarch64', 'mips', 'mipsel', 'mips64', 'riscv32', 'riscv64'],
+        description: 'Target architecture; default arm.',
+      },
+      binary: str('Binary to execute.'),
+      args: arr('Arguments passed to the binary.'),
+    },
+    timeoutMs: 120000,
+    build: B.qemu,
+  },
+  {
+    name: 'checksec',
+    side: 'wsl',
+    category: ['pwn'],
+    description: `Check ELF mitigations (WSL, argv-only). ${missing}`,
+    params: { file: str('Binary to check.') },
+    timeoutMs: 60000,
+    build: B.checksec,
+  },
+  {
+    name: 'openssl',
+    side: 'wsl',
+    category: ['crypto'],
+    description: 'Run openssl <command> <args> (WSL, argv-only). `args` are passed verbatim after the command.',
+    params: {
+      command: str('openssl subcommand (e.g. x509, req, enc, rsautl).'),
+      args: arr('Arguments after the subcommand.'),
+    },
+    timeoutMs: 60000,
+    build: B.openssl,
+  },
+  {
+    name: 'pari-gp',
+    side: 'wsl',
+    category: ['crypto'],
+    description: 'Run a PARI/GP script (WSL, argv-only). Usage: `pari-gp -q -f <script>`.',
+    params: { script: str('GP script file.') },
+    timeoutMs: 60000,
+    build: B.pariGp,
+  },
+  {
+    name: 'gcc',
+    side: 'wsl',
+    category: ['pwn', 'reverse'],
+    description: 'Compile with gcc (WSL, argv-only). source→positional, output→-o, flags→extra flags.',
+    params: {
+      source: str('Source file.'),
+      output: str('Output file.'),
+      flags: arr('Additional compiler flags.'),
+    },
+    timeoutMs: 120000,
+    build: B.gcc,
+  },
+  {
+    name: 'java',
+    side: 'wsl',
+    category: ['reverse', 'misc'],
+    description: 'Run a Java program (WSL, argv-only). Use jar or classpath+mainClass; args are passed through.',
+    params: {
+      jar: str('Jar file (-jar).'),
+      classpath: str('Classpath (-cp).'),
+      mainClass: str('Main class when using classpath.'),
+      args: arr('Arguments passed to the program.'),
+    },
+    timeoutMs: 120000,
+    build: B.java,
   },
   {
     name: 'tshark',
     side: 'wsl',
     category: ['forensic', 'misc'],
     description: [
-      'Run tshark on a packet capture (WSL, argv-only).',
-      'Defaults: `-n -r <pcap>`. `displayFilter` -> `-Y`, `captureFilter` -> `-f`, `fields` -> `-T fields -e`, `limit` -> `-c`, `stats` -> `-q -z`.',
-      '`argv` overrides the structured fields; `extraArgs` appends flags.',
+      'Run tshark on a pcap (WSL, argv-only).',
+      'Defaults `-n -r <pcap>`; displayFilter→-Y, captureFilter→-f, fields→-T fields -e, limit→-c, stats→-q -z.',
     ].join('\n'),
     params: {
-      pcap: { type: 'string', description: 'Capture file (Windows or POSIX path).' },
-      displayFilter: { type: 'string', description: 'Display filter (-Y).' },
-      captureFilter: { type: 'string', description: 'Capture filter (-f).' },
-      fields: {
-        type: 'array',
-        items: { type: 'string' },
-        description: 'Field names for -T fields -e (repeatable).',
-      },
-      limit: { type: 'integer', minimum: 1, description: 'Packet count limit (-c).' },
-      stats: { type: 'string', description: 'Statistics name for -q -z (e.g. io,phs).' },
+      pcap: str('Capture file.'),
+      displayFilter: str('Display filter (-Y).'),
+      captureFilter: str('Capture filter (-f).'),
+      fields: arr('Field names for -T fields -e.'),
+      limit: int('Packet limit (-c).'),
+      stats: str('Statistics name for -q -z.'),
     },
     timeoutMs: 300000,
-    build: buildTshark,
+    build: B.tshark,
+  },
+  {
+    name: 'capinfos',
+    side: 'wsl',
+    category: ['forensic'],
+    description: 'Print capture file information (WSL, argv-only).',
+    params: { pcap: str('Capture file.') },
+    timeoutMs: 60000,
+    build: B.simple({ binary: 'capinfos', positionals: [{ key: 'pcap', path: true }] }),
+  },
+  {
+    name: 'binwalk',
+    side: 'wsl',
+    category: ['forensic', 'misc'],
+    description: 'Scan a file for embedded data (WSL, argv-only). extract→-e, grep→-y.',
+    params: {
+      file: str('File to scan.'),
+      extract: bool('Extract recognized files (-e).'),
+      grep: str('Only show entries matching this string (-y).'),
+    },
+    timeoutMs: 300000,
+    build: B.binwalk,
+  },
+  {
+    name: 'exiftool',
+    side: 'wsl',
+    category: ['forensic'],
+    description: 'Read/write metadata with exiftool (WSL, argv-only). json→-j, tags→-<tag>.',
+    params: {
+      file: str('File to inspect.'),
+      tags: arr('Tag names, each passed as -<tag>.'),
+      json: bool('JSON output (-j).'),
+    },
+    timeoutMs: 60000,
+    build: B.exiftool,
+  },
+  {
+    name: 'foremost',
+    side: 'wsl',
+    category: ['forensic'],
+    description: 'Carve files with foremost (WSL, argv-only). `-i file -o outdir [-t types]`.',
+    params: {
+      file: str('Image/file to carve.'),
+      outputDir: str('Output directory.'),
+      types: str('File types (-t).'),
+    },
+    timeoutMs: 300000,
+    build: B.foremost,
+  },
+  {
+    name: 'sleuthkit',
+    side: 'wsl',
+    category: ['forensic'],
+    description: 'Run a Sleuth Kit command (WSL, argv-only). command selects fls/icat/mmls/fsstat; icat needs inode.',
+    params: {
+      command: { type: 'string', enum: ['fls', 'icat', 'mmls', 'fsstat'], description: 'Sleuth Kit command; default fls.' },
+      image: str('Disk image.'),
+      inode: int('Inode for icat.'),
+      offset: int('Partition offset (-o).'),
+    },
+    timeoutMs: 120000,
+    build: B.sleuthkit,
+  },
+  {
+    name: 'volatility3',
+    side: 'wsl',
+    category: ['forensic'],
+    description: 'Run a Volatility 3 plugin (WSL, argv-only). `-f <image> <plugin> [args...]`.',
+    params: {
+      plugin: str('Plugin name.'),
+      image: str('Memory image.'),
+      args: arr('Arguments after the plugin name.'),
+    },
+    timeoutMs: 300000,
+    build: B.volatility,
+  },
+  {
+    name: '7z',
+    side: 'wsl',
+    category: ['forensic', 'misc'],
+    description: 'Run 7-Zip (WSL, argv-only). action: list/extract/extractFlat/add/test; outputDir appends -o<dir>.',
+    params: {
+      action: { type: 'string', enum: ['list', 'extract', 'extractFlat', 'add', 'test'], description: '7z action; default list.' },
+      archive: str('Archive path.'),
+      files: arr('Files to add/extract.'),
+      outputDir: str('Output directory (-o).'),
+    },
+    timeoutMs: 300000,
+    build: B.sevenZip,
+  },
+  {
+    name: 'sqlite3',
+    side: 'wsl',
+    category: ['forensic', 'misc'],
+    description: 'Run one SQL statement with sqlite3 (WSL, argv-only).',
+    params: {
+      database: str('Database file.'),
+      sql: str('SQL statement.'),
+    },
+    timeoutMs: 60000,
+    build: B.sqlite,
+  },
+  {
+    name: 'steghide',
+    side: 'wsl',
+    category: ['stego'],
+    description: 'Inspect or extract steghide data (WSL, argv-only). action: info/extract; extract needs passphrase/output.',
+    params: {
+      action: { type: 'string', enum: ['info', 'extract'], description: 'Action; default info.' },
+      file: str('Cover file.'),
+      passphrase: str('Passphrase (-p).'),
+      output: str('Extracted output file (-xf).'),
+    },
+    timeoutMs: 60000,
+    build: B.steghide,
+  },
+  {
+    name: 'stegseek',
+    side: 'wsl',
+    category: ['stego'],
+    description: 'Brute-force a steghide passphrase (WSL, argv-only). `stegseek <file> <wordlist> [-o out]`.',
+    params: {
+      file: str('Cover file.'),
+      wordlist: str('Wordlist path.'),
+      output: str('Output file (-o).'),
+    },
+    timeoutMs: 300000,
+    build: B.stegseek,
+  },
+  {
+    name: 'zsteg',
+    side: 'wsl',
+    category: ['stego'],
+    description: 'Inspect PNG/BMP LSB stego with zsteg (WSL, argv-only). all→-a, bits→-b.',
+    params: {
+      file: str('Image file.'),
+      all: bool('Try all bit planes (-a).'),
+      bits: int('Bit planes (-b).'),
+    },
+    timeoutMs: 60000,
+    build: B.zsteg,
+  },
+  {
+    name: 'hashcat',
+    side: 'wsl',
+    category: ['crypto'],
+    description: 'Run hashcat (WSL, argv-only). Crack: `-m <mode> -a <attack> <hash> <wordlist>`; show→--show.',
+    params: {
+      hashFile: str('Hash file.'),
+      hashMode: { type: 'string', description: 'Hash mode (-m); default 0.' },
+      attackMode: { type: 'string', description: 'Attack mode (-a); default 0.' },
+      wordlist: str('Wordlist (required unless show).'),
+      rules: arr('Rule files (-r).'),
+      show: bool('Show cracked hashes (--show).'),
+    },
+    timeoutMs: 600000,
+    build: B.hashcat,
+  },
+  {
+    name: 'john',
+    side: 'wsl',
+    category: ['crypto'],
+    description: 'Run John the Ripper (WSL, argv-only). format→--format, wordlist→--wordlist, rules→--rules, show→--show.',
+    params: {
+      hashFile: str('Hash file.'),
+      format: str('Hash format (--format).'),
+      wordlist: str('Wordlist (--wordlist).'),
+      rules: bool('Enable rules (--rules).'),
+      show: bool('Show cracked (--show).'),
+    },
+    timeoutMs: 600000,
+    build: B.john,
+  },
+  {
+    name: 'cuobjdump',
+    side: 'wsl',
+    category: ['reverse'],
+    description: `Dump CUDA object code (WSL, argv-only). ${missing}`,
+    params: { file: str('CUDA binary.') },
+    timeoutMs: 120000,
+    build: B.simple({ binary: 'cuobjdump', positionals: [{ key: 'file', path: true }] }),
+  },
+  {
+    name: 'nvdisasm',
+    side: 'wsl',
+    category: ['reverse'],
+    description: `Disassemble CUDA SASS (WSL, argv-only). ${missing}`,
+    params: { file: str('CUDA binary.') },
+    timeoutMs: 120000,
+    build: B.simple({ binary: 'nvdisasm', positionals: [{ key: 'file', path: true }] }),
+  },
+  {
+    name: 'ptxas',
+    side: 'wsl',
+    category: ['reverse'],
+    description: `Compile PTX to SASS (WSL, argv-only). ${missing}`,
+    params: {
+      source: str('PTX source.'),
+      output: str('Output cubin.'),
+    },
+    timeoutMs: 120000,
+    build: B.simple({
+      binary: 'ptxas',
+      positionals: [{ key: 'source', path: true }],
+      flags: [{ key: 'output', flag: '-o', path: true }],
+    }),
   },
 ]

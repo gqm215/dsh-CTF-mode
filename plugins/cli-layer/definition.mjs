@@ -2,7 +2,7 @@
 
 import { commonParams, stringArray } from './lib.mjs'
 
-export function makeDefinition(spec, runner, config) {
+export function makeDefinition(spec, runner, config, envFor) {
   const properties = { ...commonParams(), ...spec.params }
   return {
     name: spec.name,
@@ -47,12 +47,14 @@ export function makeDefinition(spec, runner, config) {
       const timeoutMs = Number.isSafeInteger(input.timeoutMs) && input.timeoutMs > 0
         ? Math.min(input.timeoutMs, spec.timeoutMs ?? 900000)
         : spec.timeoutMs
+      const baseEnv = typeof envFor === 'function' ? await envFor(spec) : spec.env
+      const env = { ...(baseEnv ?? {}), ...(input.env ?? {}) }
       const result = await runner.run({
         side: spec.side,
         binary: built.binary,
         argv: built.argv,
         cwd,
-        env: input.env,
+        env,
         timeoutMs,
         maxOutputBytes: config?.maxOutputBytes,
         signal: exec?.signal,
