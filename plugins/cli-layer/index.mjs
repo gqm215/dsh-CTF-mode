@@ -9,6 +9,7 @@
  */
 
 import { wslSpecs } from './manifest.mjs'
+import { winSpecs } from './manifest-win.mjs'
 import { createRunner } from './exec.mjs'
 import { createEnvResolver } from './env.mjs'
 import { makeDefinition } from './definition.mjs'
@@ -32,7 +33,7 @@ export function apply(ctx, config) {
 
   const registerAll = () => {
     const disposers = []
-    for (const spec of wslSpecs) {
+    for (const spec of [...wslSpecs, ...winSpecs]) {
       if (enabled !== undefined && !enabled.has(spec.name)) continue
       if (disabled.has(spec.name)) continue
       if (typeof ctx.tools.get === 'function' && ctx.tools.get(spec.name) !== undefined) continue

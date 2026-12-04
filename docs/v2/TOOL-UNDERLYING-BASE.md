@@ -25,7 +25,7 @@
 
 | # | 决策 | 值 |
 |---|---|---|
-| D1 | 工具范围 | B：toolchain CLI + 审计用到的系统 CLI ≈40 声明（35 当前可用，5 声明待装） |
+| D1 | 工具范围 | B：toolchain CLI + 审计用到的系统 CLI ≈40 声明（36 当前可用，4 声明待装） |
 | D2 | 注册形态 | 1 个 host 插件行 + 1 份清单（每工具一条声明 + 少量 builder 代码） |
 | D3 | 默认开关 | 全开；config 支持按工具/类别关 |
 | D4 | 挂载层级 | bundle 侧只对 CTF 会话可见；本机 profile 侧 host 全局（两层，profile 关掉 bundle 行） |
@@ -105,10 +105,10 @@
 | 37 | vmrun | ok | direct | command, vmx, extraArgs |
 | 38 | es | ok | direct | query |
 | 39 | efind | ok | direct | query |
-| 40 | cdb | **missing** | direct | command |
+| 40 | cdb | ok | direct | command |
 
-当前 35/40 可用；`checksec`、`cuobjdump`、`nvdisasm`、`ptxas`、`cdb` 声明但探测失败时返回
-`[unavailable: <tool>] <install hint>`。
+当前 36/40 可用；`checksec`、`cuobjdump`、`nvdisasm`、`ptxas` 声明但探测失败时返回
+`env: ... No such file or directory`（可据此判断未安装）。
 
 ## 4. 架构
 
