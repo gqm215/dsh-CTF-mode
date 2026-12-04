@@ -2,7 +2,7 @@
 
 import { commonParams, stringArray } from './lib.mjs'
 
-export function makeDefinition(spec, runner, config, envFor) {
+export function makeDefinition(spec, runner, config, envFor, broker) {
   const properties = { ...commonParams(), ...spec.params }
   return {
     name: spec.name,
@@ -58,6 +58,8 @@ export function makeDefinition(spec, runner, config, envFor) {
         timeoutMs,
         maxOutputBytes: config?.maxOutputBytes,
         signal: exec?.signal,
+        broker,
+        exec,
       })
       return { text: result.text }
     },

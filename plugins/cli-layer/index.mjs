@@ -12,6 +12,7 @@ import { wslSpecs } from './manifest.mjs'
 import { winSpecs } from './manifest-win.mjs'
 import { createRunner } from './exec.mjs'
 import { createEnvResolver } from './env.mjs'
+import { createBrokerPool } from './broker/pool.mjs'
 import { makeDefinition } from './definition.mjs'
 
 export const name = 'cli-layer'
@@ -28,6 +29,7 @@ export function apply(ctx, config) {
     config,
   })
   const envFor = createEnvResolver({ runner, config })
+  const broker = createBrokerPool({ config })
   const disabled = new Set(Array.isArray(config?.disable) ? config.disable : [])
   const enabled = Array.isArray(config?.enable) ? new Set(config.enable) : undefined
 
@@ -37,7 +39,7 @@ export function apply(ctx, config) {
       if (enabled !== undefined && !enabled.has(spec.name)) continue
       if (disabled.has(spec.name)) continue
       if (typeof ctx.tools.get === 'function' && ctx.tools.get(spec.name) !== undefined) continue
-      disposers.push(ctx.tools.register(makeDefinition(spec, runner, config, envFor)))
+      disposers.push(ctx.tools.register(makeDefinition(spec, runner, config, envFor, broker)))
     }
     return () => {
       for (const dispose of disposers) {
@@ -50,5 +52,13 @@ export function apply(ctx, config) {
     }
   }
 
-  return typeof ctx.effect === 'function' ? ctx.effect(registerAll) : registerAll()
+  const setup = () => {
+    const unregister = registerAll()
+    return () => {
+      unregister()
+      broker.dispose()
+    }
+  }
+
+  return typeof ctx.effect === 'function' ? ctx.effect(setup) : setup()
 }

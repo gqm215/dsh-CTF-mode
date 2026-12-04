@@ -37,7 +37,11 @@ export function createRunner({ spawn, config }) {
     throw new Error(`unknown tool side: ${side}`)
   }
 
-  async function run({ side, binary, argv, cwd, env, timeoutMs, signal, maxOutputBytes }) {
+  async function run({ side, binary, argv, cwd, env, timeoutMs, signal, maxOutputBytes, broker, exec }) {
+    if (side === 'wsl' && broker && typeof broker.run === 'function') {
+      const viaBroker = await broker.run({ exec, binary, argv, cwd, env, timeoutMs, signal })
+      if (viaBroker !== undefined) return viaBroker
+    }
     const limit = Number.isSafeInteger(maxOutputBytes) && maxOutputBytes > 0
       ? maxOutputBytes
       : defaultMaxOutputBytes
