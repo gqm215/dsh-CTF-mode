@@ -53,13 +53,28 @@ copy mode\config.example.yaml 为 config.yaml
 - `pwsh` = Windows 原生：`D:\...` 路径、PE 与 Windows 工具；
 - 两个工具互不包装，因此不再需要 `pwsh → wsl -e bash -lc "..."` 的两层转义。
 
-行为边界：
+行为边界（两种部署位，按需选择，可并存）：
 
-- 非 Windows 主机上该行 no-op，沿用内置 bash；
-- 若 profile 里已经注册了全局 `bash`（例如旧版手工部署），插件**不注册、不覆盖**，所以无论此前有没有部署，结果都一致；
-- host 层生效，standard / ctf 等所有预设的新会话都会看到这两个 shell。
+- **bundle 行（默认，随包）**：`ctf-wsl-bash`。任何安装本模式的人（队友、干净机器）无需额外配置就有 `bash`；host 层生效，没有 CTF 模式的会话同样能拿到它。
+- **profile 行（本机操作者，可选）**：同一插件放进 `~/.dsh/profiles/<name>/wsl-bash.mjs`，在 profile patch 里插入 `wsl-bash`，则**所有预设、所有模式**（不只 CTF）都有这个 shell。
+- 非 Windows 主机上该行 no-op，沿用内置 bash；已有全局 `bash`（旧版手工部署、其他 shell 插件）时插件不注册、不覆盖。
 
-**从 1.0.x 手工部署升级**：删掉 profile `cordis.patch.yml` 里旧的 `- insert: - id: wsl-bash`（以及可选的 `~/.dsh/profiles/<name>/wsl-bash.mjs`），重装本 bundle。bundle 的行 id 是 `ctf-wsl-bash`，配置项为 `timeoutMs`、`maxOutputBytes`、`pathPrefix`、`wslExe`/`bashExe`。
+两层同时存在时，用 profile patch 指定由 profile 行持有（bundle 行在队友侧仍然生效）：
+
+```yaml
+- id: ctf-wsl-bash
+  disabled: true
+
+- insert:
+    - id: wsl-bash
+      name: ./wsl-bash.mjs
+      config:
+        timeoutMs: 120000
+```
+
+这样热切/禁用 bundle 时，profile 行始终是持有者；插件自身的“检测到已有 `bash` 就跳过”只是第二道保险。
+
+**从 1.0.x 手工部署升级**：把 profile 里的 `wsl-bash.mjs` 换成 1.1 版（带去重），或删掉旧的 profile insert 只留 bundle 行。bundle 行 id 是 `ctf-wsl-bash`，配置项为 `timeoutMs`、`maxOutputBytes`、`pathPrefix`、`wslExe`/`bashExe`。
 
 依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 

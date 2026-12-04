@@ -40,6 +40,33 @@ bundle 在 `cordis.patch.yml` 顶部插入一行 host 层插件：
 
 可选配置：`wslExe`、`bashExe`、`maxOutputBytes`、`pathPrefix`（空串 = 不注入 PATH）。
 
+## 两种部署位
+
+同一插件有两种放法，可以并存：
+
+| 部署位 | 行 id | 谁需要 | 生效范围 |
+|---|---|---|---|
+| bundle（默认） | `ctf-wsl-bash` | 所有安装本模式的人（队友、干净机器） | 该 profile 的所有预设（host 层） |
+| profile（操作者可选） | `wsl-bash` | 想让本机全局都有 shell、不只 CTF 的人 | 该 profile 的所有预设 |
+
+profile 行：把 `plugins/wsl-bash.mjs` 复制到 `~/.dsh/profiles/<name>/wsl-bash.mjs`，在 profile
+`cordis.patch.yml` 顶部加：
+
+```yaml
+- id: ctf-wsl-bash
+  disabled: true
+
+- insert:
+    - id: wsl-bash
+      name: ./wsl-bash.mjs
+      config:
+        timeoutMs: 120000
+```
+
+`- id: ctf-wsl-bash` + `disabled: true` 把 bundle 行关掉，让 profile 行成为唯一持有者；队友的
+profile 没有这段，仍然由 bundle 行提供。实测（2026-12-04）：profile 行注册后，禁用再启用 bundle
+两次，`bash` 始终可用，`ctf-wsl-bash` 显示 `enabled:false`。
+
 三条语义边界写死在工具层：
 
 | 风险 | 对策 |
@@ -51,10 +78,12 @@ bundle 在 `cordis.patch.yml` 顶部插入一行 host 层插件：
 ## 幂等与迁移
 
 - 非 Windows：no-op，沿用内置 bash。
-- 已有全局 `bash`（旧版手工部署的 profile 行、其他 shell 插件）：插件先查
-  `ctx.tools.get('bash')`，已存在就不注册，因此“原来有没有部署”结果一致。
-- 行 id 使用 `ctf-wsl-bash`，与旧手工部署的 `wsl-bash` 不冲突；但从 1.0.x 升级时应删掉 profile
-  `cordis.patch.yml` 里旧的 `wsl-bash` insert 和 `wsl-bash.mjs`，让 bundle 独占。
+- 任一插件实例发现已有全局 `bash`（另一层、其他 shell 插件）就不注册。但“先注册者持有”意味着：
+  两层都启用且没有显式 disable 时，热禁用 bundle 后 profile 行不会自动补位，需要重启。要热切就用
+  上面的 `disabled: true` 指定 holder。
+- 从 1.0.x 手工部署升级：profile 的 `wsl-bash.mjs` 必须换成 1.1 版（带去重），否则旧文件会和
+  bundle 行重复注册而报错；或者删掉旧 profile 行，只留 bundle 行。
+- 行 id：bundle 用 `ctf-wsl-bash`，profile 用 `wsl-bash`，互不覆盖。
 
 ## 验证
 
@@ -64,20 +93,15 @@ bundle 在 `cordis.patch.yml` 顶部插入一行 host 层插件：
 | 2 | `bash` + `workdir=/home/...` | 进入 HOME，边缘路径正常 |
 | 3 | `pwsh` 仍原生 | PowerShell 7.x |
 | 4 | 子代理继承 | 子会话同样看到 `bash`，cwd 翻译正确 |
+| 5 | 两层并存 + 热切 | profile 行持有（`wsl-bash` active），`ctf-wsl-bash` 为 `enabled:false`；禁用/启用 bundle 后 `bash` 仍可用 |
 
 仓库内自检：`node tests/wsl-bash.selftest.mjs`（路径翻译、去重、win32 守卫、注册契约）。
 
 ## 回滚
 
-删除 bundle 行并重装即可；如果同时恢复了 profile 层：
-
-```powershell
-# 1) 删除 bundle 的 host 行（cordis.patch.yml 中的 ctf-wsl-bash）
-# 2) 重新安装 bundle / 重启 DSH
-```
-
-或恢复旧的手工部署：把 `wsl-bash.mjs` 放回 profile 目录，并在 `cordis.patch.yml` 顶部恢复
-`- insert: - id: wsl-bash ...`。
+- 本机（profile 行持有）：恢复 `~/.dsh/profiles/<name>/cordis.patch.yml.bak-before-global-bash-restore-20261204`
+  与旧 `wsl-bash.mjs`，重启 DSH。
+- 队友（bundle 行持有）：删除 bundle `cordis.patch.yml` 中的 `ctf-wsl-bash` 行并重装。
 
 ## 一句话
 

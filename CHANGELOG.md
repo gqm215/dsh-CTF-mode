@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — 2026-12-04
+
+- **Two deployment positions, documented and verified.** The bundle row (`ctf-wsl-bash`) keeps
+  giving every CTF-mode installer the WSL `bash` with zero setup, while an operator can also keep
+  the same plugin as a profile-level `wsl-bash` row so *every* preset — not only CTF — gets the
+  shell. When both rows exist, disable the bundle row by id in the profile patch; the profile row
+  then owns the tool and survives bundle disable/enable (verified both ways). No plugin code
+  change; migration note for pre-1.1 profile deployments updated.
+
+
 ## 1.1.0 — 2026-12-04
 
 - **Dual-shell boundary ships with the bundle.** A host-plane row (`ctf-wsl-bash`,

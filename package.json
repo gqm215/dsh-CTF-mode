@@ -1,6 +1,6 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "DSH CTF mode bundle: installs the 'ctf' agent preset (12 entry skills, per-challenge blackboard, fast submit + behavior audit, knowledge retrieval) and the host-plane dual-shell boundary (WSL bash beside Windows pwsh).",
   "type": "module",
