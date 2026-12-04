@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）的 CTF 解题模式：**可安装的 DSH bundle（agent preset `ctf`）** + 模式运行时（12 入口技能 / 按题黑板 / 快车道提交 / 独立监察审计 / 知识检索）+ 设计与验收文档。
 
-> `main` 只负责这个**模式本身**：bundle、`mode/` 运行时、评测与文档。工具链不随仓库分发——仓库提供三层环境框架与「装配提示词」，工具与授权安装由用户本机决定（详见下面的「环境框架」）。
+> `main` 只负责这个**模式本身**：bundle、`mode/` 运行时、评测与文档。工具链不随仓库分发——仓库提供三层环境框架与「装配提示词」，工具与授权安装由用户本机决定（详见下面的「环境框架」）。bundle 里唯一跨模式的 host 层改动是 1.1.0 起的**双 Shell 边界**（见下）。
 
 ## 组成
 
@@ -44,6 +44,24 @@ mkdir %USERPROFILE%\.agents\ctf-mode
 copy mode\* 到 %USERPROFILE%\.agents\ctf-mode\
 copy mode\config.example.yaml 为 config.yaml
 ```
+
+## 双 Shell 边界（bash + pwsh，Windows）
+
+从 1.1.0 起 bundle 自带一条 host 层插件行 `ctf-wsl-bash`（`plugins/wsl-bash.mjs`），在 Windows 上于内置 `pwsh` 之外注册一个真正的 `bash`：
+
+- `bash` = WSL Ubuntu：命令串只经 bash 解析（`wsl.exe -e bash -c`），路径是 `/mnt/d/...`，CTF 的 WSL 工具链在 PATH 上；
+- `pwsh` = Windows 原生：`D:\...` 路径、PE 与 Windows 工具；
+- 两个工具互不包装，因此不再需要 `pwsh → wsl -e bash -lc "..."` 的两层转义。
+
+行为边界：
+
+- 非 Windows 主机上该行 no-op，沿用内置 bash；
+- 若 profile 里已经注册了全局 `bash`（例如旧版手工部署），插件**不注册、不覆盖**，所以无论此前有没有部署，结果都一致；
+- host 层生效，standard / ctf 等所有预设的新会话都会看到这两个 shell。
+
+**从 1.0.x 手工部署升级**：删掉 profile `cordis.patch.yml` 里旧的 `- insert: - id: wsl-bash`（以及可选的 `~/.dsh/profiles/<name>/wsl-bash.mjs`），重装本 bundle。bundle 的行 id 是 `ctf-wsl-bash`，配置项为 `timeoutMs`、`maxOutputBytes`、`pathPrefix`、`wslExe`/`bashExe`。
+
+依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 
 ## 环境框架（三层，按需）
 

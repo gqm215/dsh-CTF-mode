@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 — 2026-12-04
+
+- **Dual-shell boundary ships with the bundle.** A host-plane row (`ctf-wsl-bash`,
+  `plugins/wsl-bash.mjs`) registers a real Linux `bash` tool on Windows next to the built-in
+  `pwsh`: it bypasses the single `ctx.shell` (PowerShell on Windows) and spawns
+  `wsl.exe -e bash -c`, so each command string is parsed by exactly one interpreter. The CTF
+  persona gets one matching rule (Linux → `bash`, Windows-native → `pwsh`, never wrap one in
+  the other). The row is idempotent (skips when a global `bash` already exists) and a no-op
+  off Windows, so installing the bundle on a profile that already deploys a bash plugin or on
+  Linux does not create a duplicate tool.
+- Migration: a profile-level `wsl-bash` insert from the pre-1.1 manual deployment should be
+  removed; the bundle now owns the row (see README "双 Shell 边界").
+
+
 ## 1.0.11 — 2026-11-26
 
 - **Code-level enforcement of the controller rule.** Prompt text alone did not stop a controller from
