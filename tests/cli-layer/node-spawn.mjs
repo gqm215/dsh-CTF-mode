@@ -1,0 +1,28 @@
+/** Minimal ctx.subprocess.spawn-compatible adapter for real-process tests. */
+
+import { spawn } from 'node:child_process'
+
+export function nodeSpawn(spec) {
+  const child = spawn(spec.argv[0], spec.argv.slice(1), {
+    cwd: spec.cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.setEncoding('utf8')
+  child.stderr.setEncoding('utf8')
+  child.stdout.on('data', (chunk) => { stdout += chunk })
+  child.stderr.on('data', (chunk) => { stderr += chunk })
+  const done = new Promise((resolve, reject) => {
+    child.on('error', reject)
+    child.on('close', (exitCode) => resolve({ exitCode, signal: null }))
+  })
+  return {
+    collected: {
+      stdout: { readFrom: () => ({ text: stdout, nextOffset: stdout.length, lossy: false }) },
+      stderr: { readFrom: () => ({ text: stderr, nextOffset: stderr.length, lossy: false }) },
+    },
+    done,
+    terminate: () => child.kill(),
+  }
+}
