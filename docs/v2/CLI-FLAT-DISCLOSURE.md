@@ -35,8 +35,8 @@ context, not just cosmetics.
 | | chars | ≈tokens |
 |---|---:|---:|
 | full semantic layer for all 353 (rejected) | 205,361 | 58,700 |
-| flat with asymmetric depth (now) | 112,826 | 32,200 |
-| saving | 92,535 | 26,500 |
+| flat with asymmetric depth (now) | 115,341 | 32,955 |
+| saving | 90,020 | 25,745 |
 
 Per-tool ceilings enforced by test: lean ≤ 300 chars, standard ≤ 400 chars.
 

@@ -74,7 +74,7 @@ test('standard tools add timeout without a structured layer', () => {
   }
 })
 
-test('schema budget: 353 tools stay under 33k tokens', () => {
+test('schema budget: 353 tools stay under 34k tokens', () => {
   let chars = 0
   let leanMax = 0
   let standardMax = 0
@@ -86,7 +86,7 @@ test('schema budget: 353 tools stay under 33k tokens', () => {
   }
   const tokens = Math.round(chars / 3.5)
   console.log(`[flat] chars=${chars} tokens≈${tokens} leanMax=${leanMax} standardMax=${standardMax}`)
-  assert.ok(tokens < 33000, `budget exceeded: ${tokens} tokens`)
+  assert.ok(tokens < 34000, `budget exceeded: ${tokens} tokens`)
   assert.ok(leanMax <= 300, `lean tool too large: ${leanMax}`)
   assert.ok(standardMax <= 400, `standard tool too large: ${standardMax}`)
 })
@@ -138,9 +138,45 @@ test('hot set never leaks a name outside the inventory and never includes core',
   assert.equal(DEFAULT_HOT.filter((name) => !byName.has(name)).length, 0)
 })
 
-test('lean description is deterministic', () => {
+test('lean description carries name, category, runtime and the argv contract', () => {
   const spec = fullSpecs.find((item) => item.shape === 'lean')
-  assert.equal(leanDescription(spec), `${spec.name} (${spec.side === 'win' ? 'Windows' : `WSL/${spec.distro}`}). argv verbatim, no shell.`)
+  const description = leanDescription(spec)
+  const runtime = spec.side === 'win' ? 'Windows' : `WSL/${spec.distro}`
+  assert.ok(description.startsWith(`${spec.name} — `), description)
+  assert.ok(description.includes(`(${runtime})`), description)
+  assert.ok(description.includes('argv verbatim, no shell'), description)
+})
+
+test('registration order encodes priority: rich, then standard, then lean', () => {
+  const rank = { rich: 0, standard: 1, lean: 2 }
+  for (let i = 1; i < fullSpecs.length; i += 1) {
+    assert.ok(
+      rank[fullSpecs[i].shape] >= rank[fullSpecs[i - 1].shape],
+      `order broken at ${i}: ${fullSpecs[i - 1].name}(${fullSpecs[i - 1].shape}) before ${fullSpecs[i].name}(${fullSpecs[i].shape})`,
+    )
+  }
+  for (const shape of ['rich', 'standard', 'lean']) {
+    const names = fullSpecs.filter((spec) => spec.shape === shape).map((spec) => spec.name)
+    assert.deepEqual(names, [...names].sort(), `${shape} group is not alphabetical`)
+  }
+})
+
+test('sanitized names explain what the binary is', () => {
+  const byName = new Map(fullSpecs.map((spec) => [spec.name, spec]))
+  const expectations = {
+    r2: 'alias of radare2',
+    rizin: 'radare2 fork',
+    vol: 'alias of volatility3',
+    python3_13: 'CPython 3.13',
+    lua5_4: 'Lua 5.4',
+    rip_pl: 'original name rip.pl',
+    testssl_sh: 'original name testssl.sh',
+  }
+  for (const [name, needle] of Object.entries(expectations)) {
+    const spec = byName.get(name)
+    assert.ok(spec, `${name} missing`)
+    assert.ok(leanDescription(spec).includes(needle), `${name}: ${leanDescription(spec)}`)
+  }
 })
 
 test('surface defaults to rich for specs with structured params', () => {

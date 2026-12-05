@@ -55,14 +55,26 @@ function mergeSpecs() {
   return { tierA, tierB, merged: [...byName.values()], coreNames }
 }
 
+const SHAPE_RANK = { rich: 0, standard: 1, lean: 2 }
+
+/** Attention order is data, not a gate: core first, then hot, then long tail.
+ * Every spec stays in the list; ordering only decides who is seen first. */
+function byPriority(a, b) {
+  const rank = (SHAPE_RANK[a.shape] ?? 3) - (SHAPE_RANK[b.shape] ?? 3)
+  if (rank !== 0) return rank
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+}
+
 /** @param {string[]} hot names that get the `standard` shape */
 export function shapeSpecs(hot = DEFAULT_HOT) {
   const { merged, coreNames } = mergeSpecs()
   const hotSet = new Set(hot)
-  return merged.map((spec) => ({
-    ...spec,
-    shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
-  }))
+  return merged
+    .map((spec) => ({
+      ...spec,
+      shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
+    }))
+    .sort(byPriority)
 }
 
 const base = mergeSpecs()

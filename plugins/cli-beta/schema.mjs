@@ -28,13 +28,30 @@ export function runtimeLabel(spec) {
   return spec.distro ? `WSL/${spec.distro}` : 'WSL'
 }
 
+function categoryLabel(spec) {
+  const category = spec.category
+  if (Array.isArray(category) && category.length > 0) return category[0]
+  if (typeof category === 'string' && category.length > 0) return category
+  return 'CLI'
+}
+
+/** Disambiguation for names whose sanitized form hides what the binary is. */
+const NOTE = {
+  r2: ' alias of radare2.',
+  rizin: ' radare2 fork.',
+  vol: ' alias of volatility3.',
+  python3_13: ' CPython 3.13.',
+  lua5_4: ' Lua 5.4.',
+  rip_pl: ' original name rip.pl.',
+  testssl_sh: ' original name testssl.sh.',
+}
+
 export function leanDescription(spec) {
-  return `${spec.name} (${runtimeLabel(spec)}). argv verbatim, no shell.`
+  return `${spec.name} — ${categoryLabel(spec)} (${runtimeLabel(spec)}). argv verbatim, no shell.${NOTE[spec.name] ?? ''}`
 }
 
 export function standardDescription(spec) {
-  const category = typeof spec.category === 'string' && spec.category.length > 0 ? spec.category : 'CLI'
-  return `${spec.name} — ${category} (${runtimeLabel(spec)}). argv verbatim, no shell; timeoutMs optional.`
+  return `${spec.name} — ${categoryLabel(spec)} (${runtimeLabel(spec)}). argv verbatim, no shell; timeoutMs optional.`
 }
 
 /**
