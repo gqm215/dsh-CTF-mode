@@ -8,7 +8,7 @@
 - 按题黑板：`ctfboard.py` 记录 candidate / verified / dead-end / 提交账，支持多 agent 共享状态。
 - 快车道提交：`ctfy.py`、`ctf-submit.py`、`datacon.py` 适配器把"执行证据 → 提交 → 平台判定"打通，Accepted 自动落产物并打印醒目 banner。
 - 监察审计：`ctf-audit.py` 检查 provenance、governor、幂等、flag 落点、凭据外泄、工具完整性、会话行为；不判 flag 对错。
-- 双 Shell 边界（Windows）：bundle 额外注册一个 host 层 `bash`（WSL，命令只经 bash 解析），与内置 `pwsh` 并存；两者互不包装，Linux 与 Windows 命令各自只被一个解释器解析。
+- 双 Shell 边界（Windows）：bundle 额外注册一个 host 层 `bash`（WSL 原生 bash，默认 `kali-linux`，可用 `distro` 选 Ubuntu-26.04/22.04），与内置 `pwsh` 并存；命令只被各自的解释器解析，两个工具是方言而非硬约束。
 
 ## 安装后还需要什么
 

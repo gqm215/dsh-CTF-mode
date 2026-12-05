@@ -1,5 +1,8 @@
 /**
- * wsl-bash — a host-plane `bash` tool that runs commands in WSL Ubuntu.
+ * wsl-bash — a host-plane `bash` tool that runs commands in WSL. The
+ * distribution is explicit: `distro` pins one, `distroPreference` picks the
+ * first installed name, and a missing distro fails loudly instead of silently
+ * using the WSL default.
  *
  * Why this ships with the CTF bundle: on Windows the host's single `ctx.shell`
  * executor is PowerShell, so mounting the built-in `dsh-tool-bash` would
@@ -97,46 +100,122 @@ export function apply(ctx, config) {
     ? config.maxOutputBytes
     : DEFAULT_MAX_OUTPUT_BYTES
   const pathPrefix = config?.pathPrefix === undefined ? DEFAULT_PATH_PREFIX : String(config.pathPrefix)
+  // Distribution selection: the tool never relies on the WSL default. The
+  // default is Kali; a call may pass `distro` to run in another installed
+  // distro (e.g. Ubuntu-26.04, Ubuntu-22.04). A missing name fails loudly
+  // instead of falling back to the WSL default.
+  const defaultDistro = typeof config?.defaultDistro === 'string' && config.defaultDistro.trim().length > 0
+    ? config.defaultDistro.trim()
+    : 'kali-linux'
+  const distroPreference = Array.isArray(config?.distroPreference)
+    ? config.distroPreference
+        .filter((x) => typeof x === 'string' && x.trim().length > 0)
+        .map((x) => x.trim())
+    : []
 
-  let cached
+  let cachedWsl
+  let cachedDistros
 
-  async function resolveLauncher(exec) {
-    if (cached) return cached
-    const candidates = []
-    if (explicitWsl) candidates.push({ argv0: explicitWsl, prefix: ['-e', 'bash'] })
-    if (explicitBash) candidates.push({ argv0: explicitBash, prefix: [] })
-    if (!explicitWsl && !explicitBash) {
-      candidates.push({ argv0: WSL_DEFAULT, prefix: ['-e', 'bash'] })
-      candidates.push({ argv0: BASH_DEFAULT, prefix: [] })
+  async function resolveWsl(exec) {
+    if (cachedWsl) return cachedWsl
+    const candidates = explicitWsl ? [explicitWsl] : [WSL_DEFAULT]
+    for (const candidate of candidates) {
+      try {
+        await access(candidate)
+      } catch {
+        continue
+      }
+      try {
+        cachedWsl = await ctx.subprocess.resolveExecutable(candidate, undefined, exec?.signal)
+        return cachedWsl
+      } catch {
+        continue
+      }
     }
-    for (const c of candidates) {
-      try {
-        await access(c.argv0)
-      } catch {
-        continue
+    throw new Error(`wsl-bash: wsl.exe not found (tried ${candidates.join(', ')})`)
+  }
+
+  async function listDistros(exec) {
+    if (cachedDistros) return cachedDistros
+    const wsl = await resolveWsl(exec)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(new Error('distro list timeout')), 8000)
+    timer.unref?.()
+    let handle
+    try {
+      handle = ctx.subprocess.spawn({
+        argv: [wsl, '-l', '-q'],
+        ...(typeof process !== 'undefined' && typeof process.cwd === 'function'
+          ? { cwd: process.cwd() }
+          : {}),
+        stdio: {
+          stdin: 'ignore',
+          stdout: { maxBytes: 64 * 1024 },
+          stderr: { maxBytes: 16 * 1024 },
+        },
+        signal: controller.signal,
+        graceMs: 2000,
+      })
+    } catch (error) {
+      clearTimeout(timer)
+      throw new Error(`wsl-bash: cannot list WSL distros: ${String((error && error.message) || error)}`)
+    }
+    try {
+      await handle.done
+    } catch (error) {
+      clearTimeout(timer)
+      throw new Error(`wsl-bash: cannot list WSL distros: ${String((error && error.message) || error)}`)
+    }
+    clearTimeout(timer)
+    let text = ''
+    try {
+      text = handle.collected.stdout.readFrom(0).text
+    } catch {
+      // tolerate backends without collected readers
+    }
+    // `wsl -l -q` prints UTF-16LE names; the collected reader decodes them as
+    // UTF-8, so each ASCII character is followed by a NUL. Strip NULs.
+    const names = text
+      .replace(/\0/g, '')
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !/^windows subsystem for linux/i.test(s))
+    cachedDistros = names
+    return names
+  }
+
+  async function resolveDistro(exec, requested) {
+    let names
+    try {
+      names = await listDistros(exec)
+    } catch (error) {
+      throw new Error(String((error && error.message) || error))
+    }
+    const lower = (s) => s.toLowerCase()
+    if (requested !== undefined) {
+      const hit = names.find((d) => lower(d) === lower(requested))
+      if (!hit) {
+        throw new Error(`wsl-bash: distro '${requested}' is not installed; installed: ${names.join(', ') || '(none)'}`)
       }
-      try {
-        cached = {
-          argv0: await ctx.subprocess.resolveExecutable(c.argv0, undefined, exec?.signal),
-          prefix: c.prefix,
-        }
-        return cached
-      } catch {
-        continue
-      }
+      return hit
+    }
+    const ordered = [defaultDistro, ...distroPreference.filter((d) => lower(d) !== lower(defaultDistro))]
+    for (const want of ordered) {
+      const hit = names.find((d) => lower(d) === lower(want))
+      if (hit) return hit
     }
     throw new Error(
-      `wsl-bash: no WSL launcher found (tried ${candidates.map((c) => c.argv0).join(', ')})`,
+      `wsl-bash: default distro '${defaultDistro}' is not installed; installed: ${names.join(', ') || '(none)'}`,
     )
   }
 
   const definition = {
     name: 'bash',
     description: [
-      'Run commands in a Linux bash shell (WSL Ubuntu).',
-      '* Commands are parsed by bash only (spawned as `wsl.exe -e bash -c`); PowerShell never parses this string.',
-      '* Paths inside this shell are POSIX: the workspace `D:\\...` is `/mnt/d/...`, and Linux tools are on PATH.',
-      '* For Windows-native work (`D:\\...` paths, PE binaries, Windows-only tools) use the `pwsh` tool instead. Never wrap one shell in the other.',
+      'Run Linux commands in WSL bash (default distro: kali-linux).',
+      '* The command is bash; paths are POSIX (`/mnt/d/...`); the Linux toolchain is on PATH.',
+      '* `distro` selects another installed WSL distro (e.g. `Ubuntu-26.04`, `Ubuntu-22.04`); the default is `kali-linux`.',
+      '* For Windows-native work use the `pwsh` tool. This tool never runs PowerShell; its command is parsed by bash only.',
       '* `workdir` accepts a Windows path (D:\\...), a /mnt/<drive>/... path, or another Linux path; Linux paths outside /mnt are entered with `cd` inside bash.',
       '* Each call is a fresh shell: cwd, variables and functions do not persist; pass `workdir` instead of `cd`.',
       '* Non-zero exit is reported as `[exit code: N]`. Output may be truncated; run long commands with the jobs tool.',
@@ -148,6 +227,10 @@ export function apply(ctx, config) {
         command: {
           type: 'string',
           description: 'The bash command to execute (parsed by WSL bash -c).',
+        },
+        distro: {
+          type: 'string',
+          description: 'Optional WSL distro name (default kali-linux). Must be an installed distro name, e.g. Ubuntu-26.04 or Ubuntu-22.04.',
         },
         workdir: {
           type: 'string',
@@ -171,7 +254,17 @@ export function apply(ctx, config) {
       render: (_args, value) => [{ type: 'text', text: value.text }],
     },
     async execute(args, exec) {
-      const launcher = await resolveLauncher(exec)
+      let wsl
+      let distro
+      try {
+        wsl = await resolveWsl(exec)
+        distro = await resolveDistro(
+          exec,
+          typeof args.distro === 'string' && args.distro.trim().length > 0 ? args.distro.trim() : undefined,
+        )
+      } catch (error) {
+        return { text: String((error && error.message) || error) }
+      }
       const sessionCwd = exec?.agent?.session?.header?.cwd
 
       // ctx.subprocess.spawn requires a cwd on this host; default to the
@@ -211,7 +304,7 @@ export function apply(ctx, config) {
       let handle
       try {
         handle = ctx.subprocess.spawn({
-          argv: [launcher.argv0, ...launcher.prefix, '-c', wrapped],
+          argv: [wsl, '-d', distro, '-e', 'bash', '-c', wrapped],
           ...(spawnCwd !== undefined ? { cwd: spawnCwd } : {}),
           stdio: {
             stdin: 'ignore',

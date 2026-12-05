@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.1 — 2026-12-05
+
+- **Native `bash` is distro-explicit.** The host tool now spawns
+  `wsl.exe -d <distro> -e bash -c <command>` and never relies on the WSL default: the default is
+  `kali-linux`, and each call may pass `distro` to run an installed `Ubuntu-26.04`/`Ubuntu-22.04`.
+  A missing name fails loudly and lists the installed distros; there is no silent fallback.
+- **Tool names stay `bash`/`pwsh`.** `kali`/`windows` are not registered. The two tools are
+  dialects, not domains: correctness comes from the model's semantic choice, not from a hard
+  constraint; WSL/Windows interop stays fully open. The persona line is reworded accordingly.
+- **Config**: `defaultDistro`/`distroPreference` on the bundle row. The bundle row still ships for
+  CTF-mode installers; an operator can keep a profile-level `wsl-bash` row and disable the bundle
+  row by id (verified both ways in 1.1.1).
+- Verification (fresh independent agents, 2026-12-05): R1–R5 PASS — bash is native Kali, explicit
+  distros work, a bad distro does not fall back, ancestry has no PowerShell, `pwsh` is native 7.7;
+  mixed-task domain selection was **0/6 wrong-domain**, with deliberate wrong-domain calls failing
+  fast. This is behavioral correctness, **not** an unbypassable boundary.
+- Known minor issue: a bad `distro` returns the error text without an `[exit code: N]` marker (the
+  command does not run; exit markers work for real commands).
+
+
 ## 1.1.1 — 2026-12-04
 
 - **Two deployment positions, documented and verified.** The bundle row (`ctf-wsl-bash`) keeps
