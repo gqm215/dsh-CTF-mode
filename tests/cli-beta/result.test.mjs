@@ -18,9 +18,18 @@ test('objdumpFacts extracts format and section names', () => {
   assert.deepEqual(facts.sections, ['.interp', '.note.gnu.property'])
 })
 
-test('efindFacts parses JSON arrays and objects', () => {
-  assert.deepEqual(efindFacts('[{"path":"a"}]'), { count: 1, items: [{ path: 'a' }] })
-  assert.deepEqual(efindFacts('{"items":[{"path":"a"},{"path":"b"}]}'), { count: 2, items: [{ path: 'a' }, { path: 'b' }] })
+test('efindFacts parses the script JSON shape (results/count/ghosts)', () => {
+  assert.deepEqual(efindFacts('[{"path":"a"}]'), { count: 1, ghosts: 0, items: [{ path: 'a' }] })
+  assert.deepEqual(efindFacts('{"count":1,"ghosts":1,"results":[{"path":"a"}]}'), {
+    count: 1,
+    ghosts: 1,
+    items: [{ path: 'a' }],
+  })
+  assert.deepEqual(efindFacts('{"items":[{"path":"a"},{"path":"b"}]}'), {
+    count: 2,
+    ghosts: 0,
+    items: [{ path: 'a' }, { path: 'b' }],
+  })
   assert.equal(efindFacts('not json'), null)
 })
 
@@ -31,6 +40,12 @@ test('makeResult keeps summary/raw, drops empty optional fields', () => {
   assert.equal(result.sandbox, 'full')
   assert.equal('facts' in result, false)
   assert.equal('artifact' in result, false)
+})
+
+test('makeResult accepts an explicit summary', () => {
+  const result = makeResult({ stdout: 'ignored', maxRaw: 4, summaryText: '3 live results' })
+  assert.equal(result.summary, '3 live results')
+  assert.equal(result.raw, 'igno')
 })
 
 test('makeResult reports exit code and timeout', () => {

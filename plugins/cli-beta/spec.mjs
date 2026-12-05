@@ -95,6 +95,7 @@ export const betaSpecs = [
     timeoutMs: 60000,
     build: objdumpBuild,
     facts: (stdout) => objdumpFacts(stdout),
+    summary: (facts) => (facts ? `${facts.format ?? 'unknown format'}: ${facts.sections.length} sections` : null),
   },
   {
     name: 'tshark',
@@ -118,6 +119,7 @@ export const betaSpecs = [
     timeoutMs: 300000,
     build: tsharkBuild,
     facts: (stdout, args) => tsharkFacts(stdout, args.fields),
+    summary: (facts) => (facts ? `${facts.count} field rows` : null),
   },
   {
     name: 'efind',
@@ -139,5 +141,6 @@ export const betaSpecs = [
     timeoutMs: 60000,
     build: efindBuild,
     facts: (stdout, args) => (args.json ? efindFacts(stdout) : null),
+    summary: (facts) => (facts ? `${facts.count} live results (${facts.ghosts} ghosts)` : null),
   },
 ]

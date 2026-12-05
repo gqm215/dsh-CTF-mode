@@ -13,13 +13,21 @@ export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
     let finalArgv = launch.argv
     let enforcement = 'none'
     let sandboxError = null
+    let sandboxMode = null
+    const sandboxSetting = config.sandbox ?? 'auto'
 
-    if (sandbox && sandboxPolicy) {
+    if (sandbox && sandboxPolicy && sandboxSetting !== 'off') {
       try {
         const policy = sandboxPolicy.resolve({ agent })
-        const confined = await sandbox.confine(launch.argv, policy, signal)
-        finalArgv = confined.argv
-        enforcement = confined.enforcement ?? 'partial'
+        sandboxMode = policy.mode
+        if (policy.mode === 'danger-full-access') {
+          // The built-in shell tools also run unconfined under this mode.
+          enforcement = 'none'
+        } else {
+          const confined = await sandbox.confine(launch.argv, policy, signal)
+          finalArgv = confined.argv
+          enforcement = confined.enforcement ?? 'partial'
+        }
       } catch (error) {
         sandboxError = String((error && error.message) || error)
       }
@@ -59,7 +67,7 @@ export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
     } catch (error) {
       clearTimeout(timer)
       signal?.removeEventListener?.('abort', onAbort)
-      return { stdout: '', stderr: `spawn failed: ${String(error?.message || error)}`, exitCode: null, timedOut: false, sandbox: enforcement, sandboxError }
+      return { stdout: '', stderr: `spawn failed: ${String(error?.message || error)}`, exitCode: null, timedOut: false, sandbox: enforcement, sandboxMode, sandboxError }
     }
 
     let outcome
@@ -74,6 +82,7 @@ export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
         exitCode: null,
         timedOut,
         sandbox: enforcement,
+        sandboxMode,
         sandboxError,
       }
     }
@@ -89,7 +98,7 @@ export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
       // tolerate backends without collected readers
     }
 
-    return { stdout, stderr, exitCode: outcome?.exitCode ?? null, timedOut, sandbox: enforcement, sandboxError }
+    return { stdout, stderr, exitCode: outcome?.exitCode ?? null, timedOut, sandbox: enforcement, sandboxMode, sandboxError }
   }
 
   return { run }

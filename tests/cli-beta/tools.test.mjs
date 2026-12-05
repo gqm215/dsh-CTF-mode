@@ -29,6 +29,9 @@ test('tshark returns a summary and raw output', async () => {
 test('efind runs through a fixed PowerShell launcher and parses JSON facts', async () => {
   const result = await definition('efind').execute({ query: 'ida.exe', json: true, max: 1 }, { agent, signal })
   assert.ok(result.facts !== undefined, result.raw)
-  assert.ok(result.facts.count >= 0)
+  assert.equal(result.facts.count, 1)
+  assert.ok(result.facts.ghosts >= 0)
+  assert.equal(result.facts.items.length, 1)
+  assert.match(result.summary, /live results/)
   assert.ok(result.raw.length > 0)
 })

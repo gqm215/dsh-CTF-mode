@@ -12,6 +12,7 @@ const OUTPUT_SCHEMA = {
     facts: { type: 'object', additionalProperties: true },
     artifact: { type: 'string' },
     sandbox: { type: 'string' },
+    sandboxMode: { type: 'string' },
     sandboxError: { type: 'string' },
     exitCode: { type: 'integer' },
   },
@@ -21,7 +22,8 @@ const OUTPUT_SCHEMA = {
 function renderResult(value) {
   const lines = [value.summary]
   if (value.facts) lines.push('FACTS ' + JSON.stringify(value.facts))
-  if (value.sandbox && value.sandbox !== 'none') lines.push('SANDBOX ' + value.sandbox)
+  if (value.sandbox && value.sandbox !== 'none') lines.push('SANDBOX ' + value.sandbox + (value.sandboxMode ? ` (${value.sandboxMode})` : ''))
+  else if (value.sandboxMode) lines.push('SANDBOX none (' + value.sandboxMode + ')')
   if (value.sandboxError) lines.push('SANDBOX-ERROR ' + value.sandboxError)
   if (value.artifact) lines.push('ARTIFACT ' + value.artifact)
   if (value.raw) {
@@ -69,14 +71,17 @@ export function makeDefinition(spec, executor, config = {}) {
         agent: exec?.agent,
       })
       const facts = typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
+      const summaryText = typeof spec.summary === 'function' ? spec.summary(facts, input, outcome) : null
       const body = [outcome.stdout, outcome.stderr].filter((part) => part.length > 0).join('\n')
       const artifact = body.length > 0 ? writeArtifact(body) : null
       return makeResult({
+        summaryText,
         stdout: outcome.stdout,
         stderr: outcome.stderr,
         exitCode: outcome.exitCode,
         timedOut: outcome.timedOut,
         sandbox: outcome.sandbox,
+        sandboxMode: outcome.sandboxMode,
         sandboxError: outcome.sandboxError,
         facts,
         artifact,
