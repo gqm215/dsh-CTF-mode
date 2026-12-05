@@ -30,7 +30,8 @@ def is_path(value):
 
 
 def sanitize(name):
-    name = re.sub(r"[^A-Za-z0-9_.-]", "_", name.strip())
+    # DeepSeek/OpenAI tool names must match ^[a-zA-Z0-9_-]+$ (no dots).
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", name.strip())
     return name[:64]
 
 

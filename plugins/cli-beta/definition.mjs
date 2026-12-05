@@ -1,9 +1,12 @@
 /** ToolDefinition wrapper for the beta contract. */
 
 import { common } from './spec.mjs'
+import { surface } from './schema.mjs'
 
 const DEFAULT_WSL_PATH = '/home/godfather/CTF_Lab/Toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 import { makeResult, writeArtifact } from './result.mjs'
+
+const DEFAULT_MAX_RAW = 8192
 
 const OUTPUT_SCHEMA = {
   type: 'object',
@@ -36,12 +39,17 @@ function renderResult(value) {
 }
 
 export function makeDefinition(spec, executor, config = {}) {
+  const view = surface(spec)
+  const parameters = view.shape === 'rich'
+    ? { ...common, ...view.parameters }
+    : { ...view.parameters }
+
   return {
     name: spec.name,
-    description: spec.description,
+    description: view.description,
     parameters: {
       type: 'object',
-      properties: { ...common, ...spec.params },
+      properties: parameters,
       additionalProperties: false,
     },
     output: {
@@ -76,10 +84,14 @@ export function makeDefinition(spec, executor, config = {}) {
         signal: exec?.signal,
         agent: exec?.agent,
       })
-      const facts = typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
+      const facts = view.facts && typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
       const summaryText = typeof spec.summary === 'function' ? spec.summary(facts, input, outcome) : null
       const body = [outcome.stdout, outcome.stderr].filter((part) => part.length > 0).join('\n')
-      const artifact = body.length > 0 ? writeArtifact(body) : null
+      const maxRaw = Number.isSafeInteger(config.maxRaw) && config.maxRaw > 0 ? config.maxRaw : DEFAULT_MAX_RAW
+      // Lean tools do not pay a disk write unless the raw view is truncated.
+      const artifact = body.length > 0 && (view.artifactWhenShort || body.length > maxRaw)
+        ? writeArtifact(body)
+        : null
       return makeResult({
         summaryText,
         stdout: outcome.stdout,
@@ -91,7 +103,7 @@ export function makeDefinition(spec, executor, config = {}) {
         sandboxError: outcome.sandboxError,
         facts,
         artifact,
-        maxRaw: config.maxRaw,
+        maxRaw,
       })
     },
   }

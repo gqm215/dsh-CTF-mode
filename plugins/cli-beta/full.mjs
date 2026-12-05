@@ -1,4 +1,9 @@
-/** Full inventory: curated Tier A + generated Tier B, deduped by name. */
+/** Full inventory: curated core + generated inventory, deduped by name.
+ *
+ * Disclosure is flat: every spec below registers as its own tool in one list.
+ * `shape` only controls how much semantic layer that tool carries; it never
+ * decides whether the tool is disclosed.
+ */
 
 import { betaSpecs } from './spec.mjs'
 import { wslSpecs } from '../cli-layer/manifest.mjs'
@@ -10,29 +15,62 @@ const genericBuild = (spec) => (args) => ({
   argv: Array.isArray(args.argv) ? args.argv : [],
 })
 
-const tierBSpecs = generatedTierB.map((spec) => ({
-  ...spec,
-  distro: 'kali-linux',
-  params: {},
-  timeoutMs: 60000,
-  build: genericBuild(spec),
-}))
+/** Tools that are called in most CTF flows get the `standard` shape: argv plus
+ * an optional timeout, so long scans do not need a separate bash call. */
+export const DEFAULT_HOT = [
+  'angr', 'apktool', 'de4dot', 'dirsearch', 'fcrackzip', 'feroxbuster', 'ffuf',
+  'gobuster', 'hakrawler', 'hashid', 'hydra', 'katana', 'ltrace', 'nasm',
+  'name-that-hash', 'nikto', 'nmap', 'nuclei', 'one_gadget', 'patchelf',
+  'pdfcrack', 'pwn', 'python3_13', 'rar2john', 'rizin', 'ropper', 'rustscan',
+  'scalpel', 'searchsploit', 'sqlmap', 'strace', 'subfinder', 'tcpdump', 'httpx',
+  'upx', 'vol', 'wafw00f', 'wpscan', 'whatweb', 'zbarimg', 'zip2john',
+]
 
-const tierA = [
-  ...betaSpecs.map((spec) => ({ ...spec, distro: 'Ubuntu-26.04' })),
-  ...wslSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct', distro: 'Ubuntu-26.04' })),
-  ...winSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct' })),
-].filter((spec) => !['cuobjdump', 'nvdisasm', 'ptxas'].includes(spec.name))
-
-const byName = new Map()
-for (const spec of [...tierA, ...tierBSpecs]) {
-  if (!byName.has(spec.name)) byName.set(spec.name, spec)
+function tierASpecs() {
+  return [
+    ...betaSpecs.map((spec) => ({ ...spec, distro: 'Ubuntu-26.04' })),
+    ...wslSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct', distro: 'Ubuntu-26.04' })),
+    ...winSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct' })),
+  ].filter((spec) => !['cuobjdump', 'nvdisasm', 'ptxas'].includes(spec.name))
 }
 
-export const fullSpecs = [...byName.values()]
+function tierBSpecs() {
+  return generatedTierB.map((spec) => ({
+    ...spec,
+    distro: 'kali-linux',
+    params: {},
+    timeoutMs: 60000,
+    build: genericBuild(spec),
+  }))
+}
+
+function mergeSpecs() {
+  const tierA = tierASpecs()
+  const tierB = tierBSpecs()
+  const byName = new Map()
+  for (const spec of [...tierA, ...tierB]) {
+    if (!byName.has(spec.name)) byName.set(spec.name, spec)
+  }
+  const coreNames = new Set(tierA.map((spec) => spec.name))
+  return { tierA, tierB, merged: [...byName.values()], coreNames }
+}
+
+/** @param {string[]} hot names that get the `standard` shape */
+export function shapeSpecs(hot = DEFAULT_HOT) {
+  const { merged, coreNames } = mergeSpecs()
+  const hotSet = new Set(hot)
+  return merged.map((spec) => ({
+    ...spec,
+    shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
+  }))
+}
+
+const base = mergeSpecs()
+
+export const fullSpecs = shapeSpecs()
 export const fullStats = {
-  tierA: tierA.length,
-  tierB: tierBSpecs.length,
+  tierA: base.tierA.length,
+  tierB: base.tierB.length,
   merged: fullSpecs.length,
   bySide: fullSpecs.reduce((acc, spec) => {
     acc[spec.side] = (acc[spec.side] ?? 0) + 1
@@ -41,6 +79,10 @@ export const fullStats = {
   byLauncher: fullSpecs.reduce((acc, spec) => {
     const key = spec.launcher ?? 'direct'
     acc[key] = (acc[key] ?? 0) + 1
+    return acc
+  }, {}),
+  byShape: fullSpecs.reduce((acc, spec) => {
+    acc[spec.shape] = (acc[spec.shape] ?? 0) + 1
     return acc
   }, {}),
 }

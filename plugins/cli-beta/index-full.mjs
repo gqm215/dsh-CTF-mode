@@ -1,6 +1,11 @@
-/** Full-coverage host row: every installed CLI in the 2026-12-05 inventory. */
+/** Full-coverage host row: every installed CLI in the 2026-12-05 inventory.
+ *
+ * One flat registration list. `config.hot` may replace the standard-shape set
+ * (the tools that get an optional timeoutMs), but it never removes a tool from
+ * disclosure: use `config.disable` for that.
+ */
 
-import { fullSpecs } from './full.mjs'
+import { fullSpecs, shapeSpecs } from './full.mjs'
 import { createExecutor } from './exec.mjs'
 import { makeDefinition } from './definition.mjs'
 
@@ -20,6 +25,7 @@ export function apply(ctx, config = {}) {
   if (process.platform !== 'win32') return
   // The 2026-12-05 inventory is kali-first; Ubuntu only serves the host.
   const effective = { distro: 'kali-linux', ...config }
+  const specs = Array.isArray(config.hot) ? shapeSpecs(config.hot) : fullSpecs
 
   const executor = createExecutor({
     spawn: (spec) => ctx.subprocess.spawn(spec),
@@ -32,7 +38,7 @@ export function apply(ctx, config = {}) {
 
   const register = () => {
     const disposers = []
-    for (const spec of fullSpecs) {
+    for (const spec of specs) {
       if (enabled !== undefined && !enabled.has(spec.name)) continue
       if (disabled.has(spec.name)) continue
       if (typeof ctx.tools.get === 'function' && ctx.tools.get(spec.name) !== undefined) continue
