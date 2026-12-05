@@ -163,8 +163,9 @@ test('a bad distro fails loudly and lists installed distros without running the 
     { command: 'touch /tmp/must-not-exist', distro: 'NoSuchDistro' },
     { signal: undefined },
   )
+  assert.match(result.text, /^\[config error\] /)
   assert.match(result.text, /not installed; installed: kali-linux, Ubuntu-26\.04, Ubuntu-22\.04/)
-  assert.match(result.text, /\[exit code: 1\]/)
+  assert.doesNotMatch(result.text, /\[exit code:/)
   assert.equal(state.spawns.length, before + 1, 'only the distro list call happened')
 })
 
@@ -186,12 +187,13 @@ test('a missing default with no matching preference errors out', async () => {
   const { ctx, state } = fakeCtx({ distros: ['Ubuntu-26.04'] })
   install(ctx)
   const result = await state.registered[0].execute({ command: 'true' }, { signal: undefined })
+  assert.match(result.text, /^\[config error\] /)
   assert.match(result.text, /default distro 'kali-linux' is not installed/)
   assert.match(result.text, /Ubuntu-26\.04/)
-  assert.match(result.text, /\[exit code: 1\]/)
+  assert.doesNotMatch(result.text, /\[exit code:/)
 })
 
-test('a spawn failure carries the synthetic exit code 1', async () => {
+test('a spawn failure is a config error, not an exit code', async () => {
   const { ctx, state } = fakeCtx({
     onCommand: () => {
       throw new Error('boom')
@@ -199,8 +201,8 @@ test('a spawn failure carries the synthetic exit code 1', async () => {
   })
   install(ctx)
   const result = await state.registered[0].execute({ command: 'true' }, { signal: undefined })
-  assert.match(result.text, /bash spawn failed: boom/)
-  assert.match(result.text, /\[exit code: 1\]/)
+  assert.match(result.text, /^\[config error\] bash spawn failed: boom/)
+  assert.doesNotMatch(result.text, /\[exit code:/)
 })
 
 test('execute prefixes cd for a non-/mnt workdir and appends exit code', async () => {

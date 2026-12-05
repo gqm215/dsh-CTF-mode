@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.3 — 2026-12-05
+
+- **Config errors are now distinguishable from real exits.** A bad `distro`, an unavailable
+  launcher, a distro-listing failure, or a spawn failure returns `[config error] <message>` and no
+  `[exit code]` marker. `[exit code: N]` is reserved for commands that actually ran; a timeout stays
+  `[timed out after Nms]`. Rationale: 1.2.2's synthetic `[exit code: 1]` was indistinguishable from a
+  real `exit 1` by marker alone (found by a fresh independent verifier).
+
+
 ## 1.2.2 — 2026-12-05
 
 - **Configuration failures now carry an exit marker.** A bad `distro`, an unavailable launcher, or a

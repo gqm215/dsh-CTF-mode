@@ -31,7 +31,7 @@ wsl.exe -d <distro> -e bash -c <command>
 ```
 
 - **发行版显式**：默认 `kali-linux`（config `defaultDistro`），每次调用可用参数 `distro` 选
-  `Ubuntu-26.04`/`Ubuntu-22.04`；**从不回退到 WSL 默认发行版**；配置错误（坏 distro/无 launcher/spawn 失败）返回 `[exit code: 1]`，不执行命令。
+  `Ubuntu-26.04`/`Ubuntu-22.04`；**从不回退到 WSL 默认发行版**；配置错误（坏 distro/无 launcher/spawn 失败）返回 `[config error] <message>`，不执行命令、不带 exit code。
 - **缺失即报错**：`wsl -l -q` 列已安装（`distroPreference` 只作为默认值的候选顺序），名字不在
   列表里就直接返回错误并列出已安装的，不执行命令。
 - **命令只经 bash**：没有 PowerShell 套壳；interop 保持开启，不做过滤/拦截。
@@ -88,7 +88,7 @@ bundle 行 id 是 `ctf-wsl-bash`，配置项：
 
 已知非阻断异常：
 
-1. 1.2.2 起，坏 `distro` 返回错误文本 + `[exit code: 1]`（合成码，命令不执行）；普通命令的 exit marker 不变。
+1. 1.2.3 起，配置错误返回 `[config error] <message>`，不带 `[exit code]`（命令不执行）；`[exit code: N]` 只用于真正跑过的命令，超时用 `[timed out after Nms]`。
 2. WSL 在 bash 与 session leader 之间有一个 Linux `Relay` 进程负责 stdio，不是 PowerShell。
 3. `bash` 在同一 `bash -c` 里加 PATH 前奏，没有额外 shell。
 4. Windows `pwsh` 是 Microsoft Store 安装；WSL 里另有一个 Linux `pwsh`，不用于 Windows 侧。
