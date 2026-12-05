@@ -1,0 +1,87 @@
+/** ToolDefinition wrapper for the beta contract. */
+
+import { common } from './spec.mjs'
+import { makeResult, writeArtifact } from './result.mjs'
+
+const OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    summary: { type: 'string' },
+    raw: { type: 'string' },
+    facts: { type: 'object', additionalProperties: true },
+    artifact: { type: 'string' },
+    sandbox: { type: 'string' },
+    sandboxError: { type: 'string' },
+    exitCode: { type: 'integer' },
+  },
+  required: ['summary', 'raw'],
+}
+
+function renderResult(value) {
+  const lines = [value.summary]
+  if (value.facts) lines.push('FACTS ' + JSON.stringify(value.facts))
+  if (value.sandbox && value.sandbox !== 'none') lines.push('SANDBOX ' + value.sandbox)
+  if (value.sandboxError) lines.push('SANDBOX-ERROR ' + value.sandboxError)
+  if (value.artifact) lines.push('ARTIFACT ' + value.artifact)
+  if (value.raw) {
+    lines.push('')
+    lines.push(value.raw)
+  }
+  return lines.join('\n')
+}
+
+export function makeDefinition(spec, executor, config = {}) {
+  return {
+    name: spec.name,
+    description: spec.description,
+    parameters: {
+      type: 'object',
+      properties: { ...common, ...spec.params },
+      additionalProperties: false,
+    },
+    output: {
+      schema: OUTPUT_SCHEMA,
+      render: (_args, value) => [{ type: 'text', text: renderResult(value) }],
+    },
+    timeoutMs: Number.isSafeInteger(spec.timeoutMs) && spec.timeoutMs > 0 ? spec.timeoutMs : 120000,
+    async execute(args, exec) {
+      const input = args && typeof args === 'object' ? args : {}
+      const built = spec.build(input, config)
+      const cwd = typeof input.workdir === 'string' && input.workdir.length > 0
+        ? input.workdir
+        : exec?.agent?.session?.header?.cwd
+      const timeoutMs = Number.isSafeInteger(input.timeoutMs) && input.timeoutMs > 0
+        ? Math.min(input.timeoutMs, spec.timeoutMs ?? 900000)
+        : spec.timeoutMs
+      const outcome = await executor.run({
+        spec: {
+          side: spec.side,
+          launcher: spec.launcher,
+          binary: built.binary ?? spec.binary,
+          script: spec.script,
+        },
+        argv: built.argv,
+        cwd,
+        env: spec.env,
+        timeoutMs,
+        signal: exec?.signal,
+        agent: exec?.agent,
+      })
+      const facts = typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
+      const body = [outcome.stdout, outcome.stderr].filter((part) => part.length > 0).join('\n')
+      const artifact = body.length > 0 ? writeArtifact(body) : null
+      return makeResult({
+        stdout: outcome.stdout,
+        stderr: outcome.stderr,
+        exitCode: outcome.exitCode,
+        timedOut: outcome.timedOut,
+        sandbox: outcome.sandbox,
+        sandboxError: outcome.sandboxError,
+        facts,
+        artifact,
+        maxRaw: config.maxRaw,
+      })
+    },
+  }
+}
