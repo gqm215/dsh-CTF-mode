@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）的 CTF 解题模式：**可安装的 DSH bundle（agent preset `ctf`）** + 模式运行时（12 入口技能 / 按题黑板 / 快车道提交 / 独立监察审计 / 知识检索）+ 设计与验收文档。
 
-> `main` 只负责这个**模式本身**：bundle、`mode/` 运行时、评测与文档。工具链不随仓库分发——仓库提供三层环境框架与「装配提示词」，工具与授权安装由用户本机决定（详见下面的「环境框架」）。bundle 里唯一跨模式的 host 层改动是 1.1.0 起的**双 Shell 边界**（见下）。
+> `main` 只负责这个**模式本身**：bundle、`mode/` 运行时、评测与文档。工具链不随仓库分发——仓库提供三层环境框架与「装配提示词」，工具与授权安装由用户本机决定（详见下面的「环境框架」）。bundle 里唯一跨模式的 host 层改动是 1.1.x/1.2.x 的**双 Shell 边界**（见下）。
 
 ## 组成
 
@@ -29,7 +29,7 @@ github:gqm215/dsh-CTF-mode
 **方式 B：钉住完整 commit（插件管理里可显示/执行 git 更新）**
 
 ```text
-github:gqm215/dsh-CTF-mode#cf5080469efc40b5f7e32429ba7638cdd0ef4d42
+github:gqm215/dsh-CTF-mode#90f63be5183566610e074946065e16b52990c978
 ```
 
 **方式 C：本地目录**：把仓库根目录绝对路径填进「添加插件」。
@@ -47,15 +47,15 @@ copy mode\config.example.yaml 为 config.yaml
 
 ## 双 Shell 边界（bash + pwsh，Windows）
 
-从 1.1.0 起 bundle 自带一条 host 层插件行 `ctf-wsl-bash`（`plugins/wsl-bash.mjs`），在 Windows 上于内置 `pwsh` 之外注册一个真正的 `bash`：
+从 1.2.x 起 bundle 自带一条 host 层插件行 `ctf-wsl-bash`（`plugins/wsl-bash.mjs`），在 Windows 上于内置 `pwsh` 之外注册一个真正的 `bash`：
 
-- `bash` = WSL Ubuntu：命令串只经 bash 解析（`wsl.exe -e bash -c`），路径是 `/mnt/d/...`，CTF 的 WSL 工具链在 PATH 上；
-- `pwsh` = Windows 原生：`D:\...` 路径、PE 与 Windows 工具；
-- 两个工具互不包装，因此不再需要 `pwsh → wsl -e bash -lc "..."` 的两层转义。
+- `bash` = WSL 原生 bash，**发行版显式**：默认 `kali-linux`，每次调用可用 `distro` 选 `Ubuntu-26.04`/`Ubuntu-22.04`；命令只经 bash 解析（`wsl.exe -d <distro> -e bash -c`），不回退到 WSL 默认发行版；缺失的发行版立即报错并列出已安装的。
+- `pwsh` = Windows 原生 PowerShell 7：`D:\...` 路径、PE 与 Windows 工具。
+- 工具名只有 `bash`/`pwsh`（`kali`/`windows` 不注册）。两个工具是**方言**，不是域；正确性靠语义选择，不是硬约束；interop 保持全开，不做过滤/拦截。
 
 行为边界（两种部署位，按需选择，可并存）：
 
-- **bundle 行（默认，随包）**：`ctf-wsl-bash`。任何安装本模式的人（队友、干净机器）无需额外配置就有 `bash`；host 层生效，没有 CTF 模式的会话同样能拿到它。
+- **bundle 行（默认，随包）**：`ctf-wsl-bash`。任何安装本模式的人无需额外配置就有 `bash`；host 层生效。
 - **profile 行（本机操作者，可选）**：同一插件放进 `~/.dsh/profiles/<name>/wsl-bash.mjs`，在 profile patch 里插入 `wsl-bash`，则**所有预设、所有模式**（不只 CTF）都有这个 shell。
 - 非 Windows 主机上该行 no-op，沿用内置 bash；已有全局 `bash`（旧版手工部署、其他 shell 插件）时插件不注册、不覆盖。
 
@@ -70,11 +70,16 @@ copy mode\config.example.yaml 为 config.yaml
       name: ./wsl-bash.mjs
       config:
         timeoutMs: 120000
+        defaultDistro: kali-linux
+        distroPreference: [kali-linux, Ubuntu-26.04, Ubuntu-22.04]
+        maxOutputBytes: 64000
 ```
 
 这样热切/禁用 bundle 时，profile 行始终是持有者；插件自身的“检测到已有 `bash` 就跳过”只是第二道保险。
 
-**从 1.0.x 手工部署升级**：把 profile 里的 `wsl-bash.mjs` 换成 1.1 版（带去重），或删掉旧的 profile insert 只留 bundle 行。bundle 行 id 是 `ctf-wsl-bash`，配置项为 `timeoutMs`、`maxOutputBytes`、`pathPrefix`、`wslExe`/`bashExe`。
+**从 1.1.x 升级**：profile 里的 `wsl-bash.mjs` 换成 1.2 版（distro 解析），config 加 `defaultDistro`/`distroPreference`；bundle 行 id 仍是 `ctf-wsl-bash`。
+
+**验证（2026-12-05，fresh agent）**：R1–R5 PASS；混合任务域选择 **0/6 错域**；故意错域调用立即失败（不跨域回退）。坏 `distro` 只回错误文本、没有 `[exit code]` 标记（命令不会执行），属已知小问题。这是**行为正确性**，不是不可绕过的硬约束。
 
 依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 
