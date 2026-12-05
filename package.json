@@ -1,6 +1,6 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "DSH CTF mode bundle: installs the 'ctf' agent preset (12 entry skills, per-challenge blackboard, fast submit + behavior audit, knowledge retrieval) and a native WSL `bash` host tool (default distro Kali; `distro` selects Ubuntu-26.04/22.04) beside the built-in native `pwsh`.",
   "type": "module",
