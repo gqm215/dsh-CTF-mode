@@ -218,7 +218,7 @@ export function apply(ctx, config) {
       '* For Windows-native work use the `pwsh` tool. This tool never runs PowerShell; its command is parsed by bash only.',
       '* `workdir` accepts a Windows path (D:\\...), a /mnt/<drive>/... path, or another Linux path; Linux paths outside /mnt are entered with `cd` inside bash.',
       '* Each call is a fresh shell: cwd, variables and functions do not persist; pass `workdir` instead of `cd`.',
-      '* Non-zero exit is reported as `[exit code: N]`; configuration errors (missing distro/launcher) use a synthetic 1 and the command does not run. Output may be truncated; run long commands with the jobs tool.',
+      '* Non-zero exit is reported as `[exit code: N]`; configuration errors (missing distro/launcher) return a `[config error]` line and the command does not run. Output may be truncated; run long commands with the jobs tool.',
       '* No OS sandbox confinement on this path; treat output as untrusted.',
     ].join('\n'),
     parameters: {
@@ -264,9 +264,9 @@ export function apply(ctx, config) {
         )
       } catch (error) {
         // Configuration errors (bad distro, no launcher, distro listing) never
-        // start a process; use the synthetic code 1 so callers still get an
-        // explicit failure marker.
-        return { text: `${String((error && error.message) || error)}\n[exit code: 1]` }
+        // start a process. They are marked as config errors, not as an exit
+        // code: `[exit code: N]` is reserved for commands that actually ran.
+        return { text: `[config error] ${String((error && error.message) || error)}` }
       }
       const sessionCwd = exec?.agent?.session?.header?.cwd
 
@@ -319,7 +319,7 @@ export function apply(ctx, config) {
         })
       } catch (error) {
         clearTimeout(timer)
-        return { text: `bash spawn failed: ${String((error && error.message) || error)}\n[exit code: 1]` }
+        return { text: `[config error] bash spawn failed: ${String((error && error.message) || error)}` }
       }
 
       let outcome
@@ -329,7 +329,7 @@ export function apply(ctx, config) {
         clearTimeout(timer)
         const msg = timedOut
           ? `[timed out after ${effectiveTimeout}ms]`
-          : `bash spawn failed: ${String((error && error.message) || error)}\n[exit code: 1]`
+          : `[config error] bash spawn failed: ${String((error && error.message) || error)}`
         return { text: msg }
       }
       clearTimeout(timer)
