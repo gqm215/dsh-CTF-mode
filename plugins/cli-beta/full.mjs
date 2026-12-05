@@ -26,10 +26,14 @@ export const DEFAULT_HOT = [
   'upx', 'vol', 'wafw00f', 'wpscan', 'whatweb', 'zbarimg', 'zip2john',
 ]
 
+/** Curated specs were written against Ubuntu-26.04, but a few binaries only
+ * exist in the kali toolchain. Route those explicitly instead of guessing. */
+const DISTRO_OVERRIDE = { checksec: 'kali-linux' }
+
 function tierASpecs() {
   return [
     ...betaSpecs.map((spec) => ({ ...spec, distro: 'Ubuntu-26.04' })),
-    ...wslSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct', distro: 'Ubuntu-26.04' })),
+    ...wslSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct', distro: DISTRO_OVERRIDE[spec.name] ?? 'Ubuntu-26.04' })),
     ...winSpecs.map((spec) => ({ ...spec, launcher: spec.launcher ?? 'direct' })),
   ].filter((spec) => !['cuobjdump', 'nvdisasm', 'ptxas'].includes(spec.name))
 }

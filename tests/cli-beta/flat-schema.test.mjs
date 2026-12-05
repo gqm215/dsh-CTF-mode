@@ -161,6 +161,14 @@ test('registration order encodes priority: rich, then standard, then lean', () =
   }
 })
 
+test('curated tools that only exist in kali are routed there', () => {
+  const byName = new Map(fullSpecs.map((spec) => [spec.name, spec]))
+  const checksec = byName.get('checksec')
+  assert.ok(checksec, 'checksec missing')
+  assert.equal(checksec.distro, 'kali-linux')
+  assert.ok(!checksec.description.includes('not installed'), 'stale availability text')
+})
+
 test('sanitized names explain what the binary is', () => {
   const byName = new Map(fullSpecs.map((spec) => [spec.name, spec]))
   const expectations = {

@@ -209,7 +209,7 @@ export const wslSpecs = [
     name: 'checksec',
     side: 'wsl',
     category: ['pwn'],
-    description: `Check ELF mitigations (WSL, argv-only). ${missing}`,
+    description: 'Check ELF mitigations (WSL, argv-only). `file` maps to `--file=<path>`; `argv` overrides.',
     params: { file: str('Binary to check.') },
     timeoutMs: 60000,
     build: B.checksec,
