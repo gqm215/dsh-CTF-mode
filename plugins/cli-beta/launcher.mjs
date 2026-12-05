@@ -13,7 +13,7 @@ export const DEFAULT_PWSH = 'C:\\Users\\Geqim\\AppData\\Local\\Microsoft\\Window
 export function buildLaunch(spec, { cwd, env, config = {} } = {}) {
   const wslExe = typeof config.wslExe === 'string' && config.wslExe.length > 0 ? config.wslExe : DEFAULT_WSL
   const pwsh = typeof config.pwshExe === 'string' && config.pwshExe.length > 0 ? config.pwshExe : DEFAULT_PWSH
-  const distro = config.distro
+  const distro = spec.distro ?? config.distro
   const workdir = typeof cwd === 'string' && cwd.length > 0 ? cwd : process.cwd()
   const launcher = spec.launcher ?? 'direct'
   const argv = spec.argv ?? []

@@ -13,6 +13,11 @@ export function nodeSpawn(spec) {
   child.stderr.setEncoding('utf8')
   child.stdout.on('data', (chunk) => { stdout += chunk })
   child.stderr.on('data', (chunk) => { stderr += chunk })
+  if (spec.signal) {
+    const kill = () => { try { child.kill() } catch { /* already gone */ } }
+    if (spec.signal.aborted) kill()
+    else spec.signal.addEventListener('abort', kill, { once: true })
+  }
   const done = new Promise((resolve, reject) => {
     child.on('error', reject)
     child.on('close', (exitCode) => resolve({ exitCode, signal: null }))

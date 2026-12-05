@@ -1,6 +1,8 @@
 /** ToolDefinition wrapper for the beta contract. */
 
 import { common } from './spec.mjs'
+
+const DEFAULT_WSL_PATH = '/home/godfather/CTF_Lab/Toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 import { makeResult, writeArtifact } from './result.mjs'
 
 const OUTPUT_SCHEMA = {
@@ -56,16 +58,20 @@ export function makeDefinition(spec, executor, config = {}) {
       const timeoutMs = Number.isSafeInteger(input.timeoutMs) && input.timeoutMs > 0
         ? Math.min(input.timeoutMs, spec.timeoutMs ?? 900000)
         : spec.timeoutMs
+      const env = spec.env ?? (spec.side === 'wsl'
+        ? { PATH: config.wslPath ?? DEFAULT_WSL_PATH }
+        : undefined)
       const outcome = await executor.run({
         spec: {
           side: spec.side,
           launcher: spec.launcher,
           binary: built.binary ?? spec.binary,
           script: spec.script,
+          distro: spec.distro,
         },
         argv: built.argv,
         cwd,
-        env: spec.env,
+        env,
         timeoutMs,
         signal: exec?.signal,
         agent: exec?.agent,
