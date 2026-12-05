@@ -6,14 +6,14 @@
 #
 # Host-plane rows are `ctf-wsl-bash` (native WSL bash, distro-explicit:
 # default `kali-linux`; `distro` selects Ubuntu-26.04/22.04; the command is
-# parsed by bash only) and `ctf-cli-layer` (2.x argv-only CLI tools, scope: ctf).
+# parsed by bash only) and `ctf-cli-full` (2.x flat CLI inventory, scope: ctf).
 # The built-in `pwsh` remains the Windows-native shell. Both rows are idempotent
 # and no-op off Windows; an operator profile can mount the same plugins
 # host-wide and disable these rows by id.
 #
 # Install: plugin_manager install_bundle target = this directory (absolute).
 # Verify:  plugin_manager list_plugins -> include:preset-ctf active;
-#          dsh --profile desktop --dump-config | grep -E 'preset-ctf|ctf-wsl-bash|ctf-cli-layer'
+#          dsh --profile desktop --dump-config | grep -E 'preset-ctf|ctf-wsl-bash|ctf-cli-full'
 - insert:
     - id: ctf-wsl-bash
       name: ./plugins/wsl-bash.mjs
@@ -25,12 +25,12 @@
         pathPrefix: 'export PATH="$HOME/CTF_Lab/Toolchain/bin:$HOME/.local/bin:$HOME/bin:$PATH"; '
 
 - insert:
-    - id: ctf-cli-layer
-      name: ./plugins/cli-layer/index.mjs
+    - id: ctf-cli-full
+      name: ./plugins/cli-beta/index-full.mjs
       config:
         scope: ctf
-        broker: auto
-        maxOutputBytes: 65536
+        sandbox: 'off'
+        distro: 'kali-linux'
 
 - insert:
     - id: preset-ctf
