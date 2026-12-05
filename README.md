@@ -29,7 +29,7 @@ github:gqm215/dsh-CTF-mode
 **方式 B：钉住完整 commit（插件管理里可显示/执行 git 更新）**
 
 ```text
-github:gqm215/dsh-CTF-mode#90f63be5183566610e074946065e16b52990c978
+github:gqm215/dsh-CTF-mode#1217a93f800fe2d7d2153768292225202579b6eb
 ```
 
 **方式 C：本地目录**：把仓库根目录绝对路径填进「添加插件」。
@@ -79,7 +79,7 @@ copy mode\config.example.yaml 为 config.yaml
 
 **从 1.1.x 升级**：profile 里的 `wsl-bash.mjs` 换成 1.2 版（distro 解析），config 加 `defaultDistro`/`distroPreference`；bundle 行 id 仍是 `ctf-wsl-bash`。
 
-**验证（2026-12-05，fresh agent）**：R1–R5 PASS；混合任务域选择 **0/6 错域**；故意错域调用立即失败（不跨域回退）。坏 `distro` 只回错误文本、没有 `[exit code]` 标记（命令不会执行），属已知小问题。这是**行为正确性**，不是不可绕过的硬约束。
+**验证（2026-12-05，fresh agent）**：R1–R5 PASS；混合任务域选择 **0/6 错域**；故意错域调用立即失败（不跨域回退）。坏 `distro` 返回错误文本 + `[exit code: 1]`（1.2.2 起，命令不会执行）。这是**行为正确性**，不是不可绕过的硬约束。
 
 依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 

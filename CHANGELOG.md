@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2 — 2026-12-05
+
+- **Configuration failures now carry an exit marker.** A bad `distro`, an unavailable launcher, or a
+  spawn failure returns `<message>` followed by `[exit code: 1]`; the command never runs. Real
+  command exit codes are unchanged (`exit 3` → `[exit code: 3]`). The self-test covers bad distro,
+  missing default and spawn failure. No change to tool names or distro defaults.
+
+
 ## 1.2.1 — 2026-12-05
 
 - **Native `bash` is distro-explicit.** The host tool now spawns
