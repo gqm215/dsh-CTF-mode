@@ -9,6 +9,7 @@ import { betaSpecs } from './spec.mjs'
 import { wslSpecs } from '../cli-layer/manifest.mjs'
 import { winSpecs } from '../cli-layer/manifest-win.mjs'
 import { tierB as generatedTierB } from './manifest-full.mjs'
+import { binwalkFacts, checksecFacts, exiftoolFacts, nmapFacts, readelfFacts, stringsFacts } from './result.mjs'
 
 const genericBuild = (spec) => (args) => ({
   binary: spec.binary,
@@ -83,6 +84,35 @@ const MAX_RAW = {
   httpx: 16384,
 }
 
+/** Structured facts for the tools whose output a solver reads every time.
+ * Kept here so the shared cli-layer manifest stays untouched. */
+const FACTS = {
+  checksec: {
+    facts: checksecFacts,
+    summary: (f) => (f ? `${f.relro ?? '?'} RELRO, canary ${f.canary ? 'yes' : 'no'}, NX ${f.nx ? 'yes' : 'no'}, PIE ${f.pie ? 'yes' : 'no'}` : null),
+  },
+  readelf: {
+    facts: readelfFacts,
+    summary: (f) => (f ? [f.class, f.machine, f.type].filter(Boolean).join(' ') : null),
+  },
+  nmap: {
+    facts: nmapFacts,
+    summary: (f) => (f ? `${f.open}/${f.ports.length} open ports` : null),
+  },
+  binwalk: {
+    facts: binwalkFacts,
+    summary: (f) => (f ? `${f.signatures.length} signatures` : null),
+  },
+  exiftool: {
+    facts: exiftoolFacts,
+    summary: (f) => (f ? `${Object.keys(f.fields).length} metadata fields` : null),
+  },
+  strings: {
+    facts: stringsFacts,
+    summary: (f) => (f ? `${f.count} strings` : null),
+  },
+}
+
 const SHAPE_RANK = { rich: 0, standard: 1, lean: 2 }
 
 /** Attention order is data, not a gate: core first, then hot, then long tail.
@@ -100,6 +130,7 @@ export function shapeSpecs(hot = DEFAULT_HOT) {
   return merged
     .map((spec) => ({
       ...spec,
+      ...(FACTS[spec.name] ?? {}),
       shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
       interactive: INTERACTIVE.has(spec.name) ? true : undefined,
       stdin: STDIN_TOOLS.has(spec.name) ? true : undefined,

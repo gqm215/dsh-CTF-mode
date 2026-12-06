@@ -75,7 +75,7 @@ export function surface(spec) {
       shape,
       description: spec.description,
       parameters: { ...(spec.params ?? {}), ...stdin },
-      facts: true,
+      facts: typeof spec.facts === 'function',
       artifactWhenShort: true,
     }
   }
@@ -84,7 +84,7 @@ export function surface(spec) {
       shape,
       description: standardDescription(spec),
       parameters: { argv: ARGV_PARAM, timeoutMs: TIMEOUT_PARAM, ...stdin },
-      facts: false,
+      facts: typeof spec.facts === 'function',
       artifactWhenShort: false,
     }
   }
@@ -92,7 +92,7 @@ export function surface(spec) {
     shape,
     description: leanDescription(spec),
     parameters: { argv: ARGV_PARAM, ...stdin },
-    facts: false,
+    facts: typeof spec.facts === 'function',
     artifactWhenShort: false,
   }
 }

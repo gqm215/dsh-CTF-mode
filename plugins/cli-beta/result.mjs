@@ -103,3 +103,68 @@ export function efindFacts(stdout) {
     return null
   }
 }
+
+export function checksecFacts(stdout) {
+  const field = (label) => new RegExp(`^\\s*${label}:\\s*(.+)$`, 'm').exec(stdout)?.[1]?.trim() ?? null
+  const relro = field('RELRO')
+  const stack = field('Stack')
+  const canaryField = field('Canary')
+  const nx = field('NX')
+  const pie = field('PIE')
+  const fortify = field('Fortify')
+  if (!relro && !stack && !canaryField && !nx && !pie) return null
+  const canary = stack ? /canary/i.test(stack) : canaryField ? /yes|found/i.test(canaryField) : null
+  return {
+    relro: relro ? (/full/i.test(relro) ? 'full' : /partial/i.test(relro) ? 'partial' : 'none') : null,
+    canary,
+    nx: nx ? /enabled/i.test(nx) : null,
+    pie: pie ? !/no pie/i.test(pie) : null,
+    fortify: fortify ? /yes/i.test(fortify) : null,
+  }
+}
+
+export function readelfFacts(stdout) {
+  const field = (label) => new RegExp(`^\\s*${label}:\\s*(.+)$`, 'm').exec(stdout)?.[1]?.trim() ?? null
+  const cls = field('Class')
+  const machine = field('Machine')
+  const type = field('Type')
+  const entry = field('Entry point address')
+  if (!cls && !machine && !type) return null
+  return { class: cls, machine, type, entry }
+}
+
+export function nmapFacts(stdout) {
+  const ports = []
+  for (const line of stdout.split('\n')) {
+    const match = /^(\d+)\/(tcp|udp)\s+(\S+)\s+(\S+)/.exec(line.trim())
+    if (match) ports.push({ port: Number(match[1]), proto: match[2], state: match[3], service: match[4] })
+  }
+  if (ports.length === 0) return null
+  return { ports, open: ports.filter((port) => port.state === 'open').length }
+}
+
+export function binwalkFacts(stdout) {
+  const signatures = []
+  for (const line of stdout.split('\n')) {
+    const match = /^\s*(\d+)\s+(0x[0-9A-Fa-f]+)\s+(.+)$/.exec(line)
+    if (match) signatures.push({ offset: Number(match[1]), hex: match[2], description: match[3].trim() })
+  }
+  return signatures.length > 0 ? { signatures } : null
+}
+
+export function exiftoolFacts(stdout) {
+  const fields = {}
+  for (const line of stdout.split('\n')) {
+    const match = /^([A-Za-z][A-Za-z0-9 _/.-]*?)\s+:\s+(.*)$/.exec(line)
+    if (!match) continue
+    fields[match[1].trim()] = match[2].trim()
+    if (Object.keys(fields).length >= 40) break
+  }
+  return Object.keys(fields).length > 0 ? { fields } : null
+}
+
+export function stringsFacts(stdout) {
+  const lines = stdout.split('\n').filter((line) => line.length > 0)
+  if (lines.length === 0) return null
+  return { count: lines.length, sample: lines.slice(0, 10) }
+}

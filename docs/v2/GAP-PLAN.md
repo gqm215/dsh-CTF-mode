@@ -24,7 +24,7 @@ can be the main force of a competition.
 
 | # | Item | Why | Approach | Effort |
 |---|---|---|---|---|
-| A1 | **facts for top 10** | 350 tools return raw text; facts cut a round trip per call | parsers for nmap, ffuf, sqlmap, hashcat, binwalk, strings, readelf, checksec, exiftool, foremost; fixtures from real runs | M (4h) |
+| A1 | **facts for top 10** | 350 tools return raw text; facts cut a round trip per call | **done for 6/10** (nmap, readelf, checksec, binwalk, strings, exiftool) with live fixtures; sqlmap/ffuf/hashcat/foremost deferred: they need a target or heavy run, so the parser would be guesswork until then | M (4h) |
 | A2 | **stdin support** | `john --stdin`, `hashcat --stdin`, scripts reading pipes are unusable | add optional `stdin` string param; executor spawns with stdin `pipe` and writes; fall back to `'ignore'` when absent | M (3h) |
 | A3 | **per-call telemetry** | no evidence, no diagnosis, no A/B | append JSONL (`tool, argv sha, distro, ms, exit, bytes, timedOut, sandbox`) under `%TEMP%/cli-beta/telemetry.jsonl`, opt-in by config | S (1h) |
 | A4 | **error taxonomy** | only 127 is mapped | map spawn ENOENT, timeout, sandbox denial, non-zero exit to one actionable line each; keep raw | S (1h) |
@@ -100,3 +100,24 @@ B4, B5, C1 spike, C3, C4 decision. Only keep C1 if the measured win is >100ms/ca
 - **B3 build signature**: `spec.build(input, { config })`; a test pins the
   contract so the win builders' `config.win.*` overrides can work.
 - Suite: **64/64** on Windows node; preflight still 0 missing.
+
+
+## Phase 1 results (2026-12-06)
+
+Facts now parse real output for six tools (fixtures in `tests/cli-beta/facts.test.mjs`):
+
+| tool | facts | summary |
+|---|---|---|
+| checksec | relro/canary/nx/pie/fortify | `full RELRO, canary yes, NX yes, PIE yes` |
+| readelf | class/machine/type/entry | `ELF64 ... DYN ...` |
+| nmap | ports[], open | `0/2 open ports` |
+| binwalk | signatures[] | `1 signatures` |
+| strings | count, sample[10] | `99973 strings` |
+| exiftool | fields (cap 40) | `N fields` |
+
+Live smoke: nmap local scan → `0/2 open ports`; readelf → ELF64 summary;
+strings /bin/ls → `99973 strings`, raw capped at 16k.
+
+Deferred: sqlmap, ffuf, hashcat, foremost — no safe local target/fixture yet,
+so a parser would be guesswork. They stay raw until the A/B harness gives us real
+transcripts.
