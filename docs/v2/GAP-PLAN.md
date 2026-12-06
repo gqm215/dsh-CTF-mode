@@ -28,8 +28,8 @@ can be the main force of a competition.
 | A2 | **stdin support** | `john --stdin`, `hashcat --stdin`, scripts reading pipes are unusable | add optional `stdin` string param; executor spawns with stdin `pipe` and writes; fall back to `'ignore'` when absent | M (3h) |
 | A3 | **per-call telemetry** | no evidence, no diagnosis, no A/B | append JSONL (`tool, argv sha, distro, ms, exit, bytes, timedOut, sandbox`) under `%TEMP%/cli-beta/telemetry.jsonl`, opt-in by config | S (1h) |
 | A4 | **error taxonomy** | only 127 is mapped | map spawn ENOENT, timeout, sandbox denial, non-zero exit to one actionable line each; keep raw | S (1h) |
-| A5 | **A/B harness** | no proof the layer helps | script: per challenge, run preset with and without `ctf-cli-full`, record tool calls / failures / solve time / tokens; 3 challenges (FatalFlaw, QualityInspection, mqx-broker) | L (1–2d) + runs |
-| A6 | **adoption wiring** | 353 tools still lose to bash | run `preflight` at triage; top-20 skills tool line (10 done, 7 third-party pending); one task→tool table in persona | M (2h) |
+| A5 | **A/B harness** | no proof the layer helps | **skeleton done**: `tools/ab-report.mjs` + `docs/v2/AB-PROTOCOL.md` (arm B = `enable: []`), aggregation tests; the 3-challenge runs are still pending | L (1–2d) + runs |
+| A6 | **adoption wiring** | 353 tools still lose to bash | **done**: preflight bullet in ctf-triage, 6 third-party `ctf-*` skills nudged with backups, task→tool map in the persona | M (2h) |
 
 ### P1 — quality and speed
 
@@ -121,3 +121,17 @@ strings /bin/ls → `99973 strings`, raw capped at 16k.
 Deferred: sqlmap, ffuf, hashcat, foremost — no safe local target/fixture yet,
 so a parser would be guesswork. They stay raw until the A/B harness gives us real
 transcripts.
+
+
+## Phase 2 results (2026-12-06)
+
+- **A6 adoption**: `ctf-triage` checklist now starts with `npm run preflight`
+  (0 missing); the six third-party `~/.agents/skills/ctf-*` files got one English
+  "Host tools" line each, original kept as `.bak-before-host-tools-20261206`; the
+  persona gained a category→tool map (reverse/pwn/web/forensics/crypto-misc).
+  `ctf-writeup` left alone (it has no tool usage).
+- **A5 skeleton**: `tools/ab-report.mjs` aggregates one or two telemetry logs
+  (calls, failures, p50/p95, total, per-tool); `docs/v2/AB-PROTOCOL.md` fixes the
+  two arms (A = full row, B = `enable: []`) and the metrics. Aggregation is
+  tested; the three challenge runs are the remaining work.
+- Suite: **75/75**.
