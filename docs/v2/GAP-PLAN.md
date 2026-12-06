@@ -172,3 +172,19 @@ transcripts.
   `bash` call (shell quoting returns). Current position: leave the decision open
   until the A/B runs show whether multi-command workflows are the bottleneck.
 - Scripts: `npm run preflight`, `npm run manifest`.
+
+
+## Phase 5 results (2026-12-06)
+
+- **C2 batch**: `plugins/cli-beta/batch.mjs` — one tool call, up to 20 argv-only
+  commands, JSON on stdin to a constant Python helper (no shell), grouped by
+  distro. Opt-in: registered only when the row sets `batch: true`, so the flat
+  inventory stays 353. Live smoke: 3 commands, 3/3 ok, one spawn for the kali
+  group. Unit tests cover grouping, unknown tools, ordering and registration.
+- **Facts 9/10**: ffuf (status lines -> hits), hashcat (`-I` -> devices),
+  foremost (processed inputs) added with fixtures. `sqlmap` still deferred: its
+  useful facts need a real injectable target; a parser written against docs
+  would be guesswork.
+- **A5 3-challenge runs**: still blocked on challenge access (FatalFlaw /
+  QualityInspection / mqx-broker are not on this disk). Harness, protocol and
+  report are ready; the runs need the challenge entries or a gzctf prefix.

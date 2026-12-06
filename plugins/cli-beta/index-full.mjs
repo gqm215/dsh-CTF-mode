@@ -12,6 +12,7 @@
 import { fullSpecs, shapeSpecs } from './full.mjs'
 import { createExecutor } from './exec.mjs'
 import { makeDefinition } from './definition.mjs'
+import { makeBatchDefinition } from './batch.mjs'
 
 export const name = 'cli-beta-full'
 
@@ -57,6 +58,12 @@ export function apply(ctx, config = {}) {
       if (typeof ctx.tools.get === 'function' && ctx.tools.get(spec.name) !== undefined) continue
       disposers.push(ctx.tools.register(
         makeDefinition(spec, executor, effective),
+        when ? { when } : {},
+      ))
+    }
+    if (config.batch === true) {
+      disposers.push(ctx.tools.register(
+        makeBatchDefinition({ resolve: (name) => specs.find((spec) => spec.name === name), executor, config: effective }),
         when ? { when } : {},
       ))
     }

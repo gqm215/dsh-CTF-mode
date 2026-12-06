@@ -168,3 +168,37 @@ export function stringsFacts(stdout) {
   if (lines.length === 0) return null
   return { count: lines.length, sample: lines.slice(0, 10) }
 }
+
+export function ffufFacts(stdout) {
+  const hits = []
+  for (const line of stdout.split('\n')) {
+    const match = /^(\S+)\s+\[Status: (\d+), Size: (\d+)(?:, Words: (\d+), Lines: (\d+))?/.exec(line.trim())
+    if (!match) continue
+    hits.push({ path: match[1], status: Number(match[2]), size: Number(match[3]) })
+  }
+  return hits.length > 0 ? { hits, count: hits.length } : null
+}
+
+export function hashcatFacts(stdout) {
+  const devices = []
+  let current = null
+  for (const line of stdout.split('\n')) {
+    const backend = /Backend Device ID #(\d+)/.exec(line)
+    if (backend) {
+      current = { backend: Number(backend[1]), type: null, name: null, processors: null }
+      devices.push(current)
+      continue
+    }
+    if (!current) continue
+    const field = (label) => new RegExp(`^\\s*${label}\\.*:\\s*(.+)$`).exec(line)?.[1]?.trim() ?? null
+    if (line.includes('Type')) current.type = current.type ?? field('Type')
+    if (line.includes('Name')) current.name = current.name ?? field('Name')
+    if (line.includes('Processor(s)')) current.processors = current.processors ?? field('Processor\\(s\\)')
+  }
+  return devices.length > 0 ? { devices, count: devices.length } : null
+}
+
+export function foremostFacts(stdout) {
+  const processed = stdout.split('\n').filter((line) => line.startsWith('Processing:')).length
+  return processed > 0 ? { processed } : null
+}

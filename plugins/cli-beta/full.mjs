@@ -9,7 +9,7 @@ import { betaSpecs } from './spec.mjs'
 import { wslSpecs } from '../cli-layer/manifest.mjs'
 import { winSpecs } from '../cli-layer/manifest-win.mjs'
 import { tierB as generatedTierB } from './manifest-full.mjs'
-import { binwalkFacts, checksecFacts, exiftoolFacts, nmapFacts, readelfFacts, stringsFacts } from './result.mjs'
+import { binwalkFacts, checksecFacts, exiftoolFacts, ffufFacts, foremostFacts, hashcatFacts, nmapFacts, readelfFacts, stringsFacts } from './result.mjs'
 
 const genericBuild = (spec) => (args) => ({
   binary: spec.binary,
@@ -120,6 +120,18 @@ const FACTS = {
   strings: {
     facts: stringsFacts,
     summary: (f) => (f ? `${f.count} strings` : null),
+  },
+  ffuf: {
+    facts: ffufFacts,
+    summary: (f) => (f ? `${f.count} hits` : null),
+  },
+  hashcat: {
+    facts: hashcatFacts,
+    summary: (f) => (f ? `${f.count} devices` : null),
+  },
+  foremost: {
+    facts: foremostFacts,
+    summary: (f) => (f ? `${f.processed} files processed` : null),
   },
 }
 

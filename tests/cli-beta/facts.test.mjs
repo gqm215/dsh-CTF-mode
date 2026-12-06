@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { makeDefinition } from '../../plugins/cli-beta/definition.mjs'
 import { fullSpecs } from '../../plugins/cli-beta/full.mjs'
-import { binwalkFacts, checksecFacts, exiftoolFacts, nmapFacts, readelfFacts, stringsFacts } from '../../plugins/cli-beta/result.mjs'
+import { binwalkFacts, checksecFacts, exiftoolFacts, ffufFacts, foremostFacts, hashcatFacts, nmapFacts, readelfFacts, stringsFacts } from '../../plugins/cli-beta/result.mjs'
 
 const CHECKsec = `[*] '/usr/bin/ls'
     Arch:       amd64-64-little
@@ -86,4 +86,23 @@ test('the definition carries facts and a summary for a parsed tool', async () =>
   const result = await makeDefinition(spec, executor, {}).execute({ argv: [] })
   assert.equal(result.summary, '0/2 open ports')
   assert.equal(result.facts.open, 0)
+})
+
+test('ffufFacts extracts status lines', () => {
+  const facts = ffufFacts('index                   [Status: 200, Size: 1234, Words: 5, Lines: 2, Duration: 3ms]\n')
+  assert.equal(facts.count, 1)
+  assert.deepEqual(facts.hits[0], { path: 'index', status: 200, size: 1234 })
+})
+
+test('hashcatFacts extracts device blocks', () => {
+  const sample = 'OpenCL Platform ID #1\n\n  Backend Device ID #01\n    Type...........: CPU\n    Name...........: cpu-haswell\n    Processor(s)...: 8\n'
+  const facts = hashcatFacts(sample)
+  assert.equal(facts.count, 1)
+  assert.equal(facts.devices[0].type, 'CPU')
+  assert.equal(facts.devices[0].processors, '8')
+})
+
+test('foremostFacts counts processed inputs', () => {
+  assert.deepEqual(foremostFacts('Processing: a.png\n|*|\nProcessing: b.png\n'), { processed: 2 })
+  assert.equal(foremostFacts('nothing\n'), null)
 })
