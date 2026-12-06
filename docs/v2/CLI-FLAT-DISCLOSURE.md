@@ -77,3 +77,18 @@ Per-tool ceilings enforced by test: lean ≤ 300 chars, standard ≤ 400 chars.
 
 Run: `node --test tests/cli-beta/*.test.mjs` (Windows node; the WSL launcher
 tests spawn real Windows processes).
+
+## Gap batch 1 (2026-12-06)
+
+- `tools/preflight.mjs` / `npm run preflight`: one WSL call per distro, checks
+  all 342 WSL binaries+scripts and 10 Windows binaries, exits 1 with the missing
+  list. Current run: 0 missing, 0 no-binary specs.
+- A 127 from `env` ("No such file") now becomes an actionable summary
+  (`<tool>: binary not found in <distro> ...`) instead of a raw stderr line.
+- GUI/TUI and long-running servers (jd-gui, qsstv, cutter, sonic-visualiser,
+  pulseview, gtkwave, guymager, scrcpy, hexedit, frida-server) are capped at
+  10s and report `interactive tool did not exit within 10000ms`.
+- `objdump` facts only parse real file output; `--version` no longer produces
+  "unknown format: 0 sections".
+- Alias notes: `fls` (sleuthkit entry point), `pwn` (pwntools CLI),
+  `plaso` (runs plaso-log2timeline).

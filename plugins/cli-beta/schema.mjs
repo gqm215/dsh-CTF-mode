@@ -44,6 +44,9 @@ const NOTE = {
   lua5_4: ' Lua 5.4.',
   rip_pl: ' original name rip.pl.',
   testssl_sh: ' original name testssl.sh.',
+  fls: ' sleuthkit entry point.',
+  pwn: ' pwntools CLI entry point.',
+  plaso: ' runs plaso-log2timeline.',
 }
 
 export function leanDescription(spec) {

@@ -27,6 +27,10 @@
     "locale",
     "mode",
     "plugins",
-    "toolchain"
-  ]
+    "toolchain",
+    "tools"
+  ],
+  "scripts": {
+    "preflight": "node tools/preflight.mjs"
+  }
 }

@@ -55,3 +55,7 @@ test('makeResult reports exit code and timeout', () => {
   const timed = makeResult({ stdout: '', stderr: '', timedOut: true })
   assert.equal(timed.summary, 'timed out')
 })
+
+test('objdumpFacts returns null when the output has no file-format line', () => {
+  assert.equal(objdumpFacts('GNU objdump (GNU Binutils for Ubuntu) 2.46\n'), null)
+})

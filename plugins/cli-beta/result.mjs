@@ -62,9 +62,10 @@ export function tsharkFacts(stdout, fields) {
 }
 
 export function objdumpFacts(stdout) {
-  const format = /file format (\S+)/.exec(stdout)?.[1] ?? null
-  const sections = [...stdout.matchAll(/^\s*\d+\s+(\S+)\s+/gm)].map((match) => match[1])
-  return { format, sections }
+  const match = /file format (\S+)/.exec(stdout)
+  if (!match) return null
+  const sections = [...stdout.matchAll(/^\s*\d+\s+(\S+)\s+/gm)].map((item) => item[1])
+  return { format: match[1], sections }
 }
 
 export function efindFacts(stdout) {

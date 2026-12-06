@@ -169,6 +169,16 @@ test('curated tools that only exist in kali are routed there', () => {
   assert.ok(!checksec.description.includes('not installed'), 'stale availability text')
 })
 
+test('interactive tools are capped at 10s and stay marked', () => {
+  const interactive = fullSpecs.filter((spec) => spec.interactive)
+  assert.ok(interactive.length >= 8, `only ${interactive.length} interactive specs`)
+  for (const spec of interactive) {
+    const definition = makeDefinition(spec, fakeExecutor, {})
+    assert.ok(definition.timeoutMs <= 10000, `${spec.name}: ${definition.timeoutMs}ms`)
+  }
+  assert.ok(interactive.some((spec) => spec.name === 'jd-gui'))
+})
+
 test('sanitized names explain what the binary is', () => {
   const byName = new Map(fullSpecs.map((spec) => [spec.name, spec]))
   const expectations = {

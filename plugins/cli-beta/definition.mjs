@@ -7,6 +7,12 @@ const DEFAULT_WSL_PATH = '/home/godfather/CTF_Lab/Toolchain/bin:/usr/local/sbin:
 import { makeResult, writeArtifact } from './result.mjs'
 
 const DEFAULT_MAX_RAW = 8192
+const INTERACTIVE_TIMEOUT_MS = 10000
+
+function declaredTimeout(spec) {
+  const base = Number.isSafeInteger(spec.timeoutMs) && spec.timeoutMs > 0 ? spec.timeoutMs : 120000
+  return spec.interactive ? Math.min(base, INTERACTIVE_TIMEOUT_MS) : base
+}
 
 const OUTPUT_SCHEMA = {
   type: 'object',
@@ -56,7 +62,7 @@ export function makeDefinition(spec, executor, config = {}) {
       schema: OUTPUT_SCHEMA,
       render: (_args, value) => [{ type: 'text', text: renderResult(value) }],
     },
-    timeoutMs: Number.isSafeInteger(spec.timeoutMs) && spec.timeoutMs > 0 ? spec.timeoutMs : 120000,
+    timeoutMs: declaredTimeout(spec),
     async execute(args, exec) {
       const input = args && typeof args === 'object' ? args : {}
       const built = spec.build(input, config)
@@ -64,8 +70,8 @@ export function makeDefinition(spec, executor, config = {}) {
         ? input.workdir
         : exec?.agent?.session?.header?.cwd
       const timeoutMs = Number.isSafeInteger(input.timeoutMs) && input.timeoutMs > 0
-        ? Math.min(input.timeoutMs, spec.timeoutMs ?? 900000)
-        : spec.timeoutMs
+        ? Math.min(input.timeoutMs, declaredTimeout(spec))
+        : declaredTimeout(spec)
       const env = spec.env ?? (spec.side === 'wsl'
         ? { PATH: config.wslPath ?? DEFAULT_WSL_PATH }
         : undefined)
@@ -85,7 +91,15 @@ export function makeDefinition(spec, executor, config = {}) {
         agent: exec?.agent,
       })
       const facts = view.facts && typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
-      const summaryText = typeof spec.summary === 'function' ? spec.summary(facts, input, outcome) : null
+      let summaryText = typeof spec.summary === 'function' ? spec.summary(facts, input, outcome) : null
+      // Turn the raw env failure into something the model can act on.
+      const envMissing = outcome.exitCode === 127 ? /env: '([^']+)': No such file/.exec(outcome.stderr) : null
+      if (!summaryText && envMissing) {
+        summaryText = `${spec.name}: binary not found in ${spec.distro ?? config.distro ?? 'the WSL distro'} (env cannot exec '${envMissing[1]}'); check the toolchain path or the spec distro`
+      }
+      if (!summaryText && outcome.timedOut && spec.interactive) {
+        summaryText = `${spec.name}: interactive tool did not exit within ${timeoutMs}ms`
+      }
       const body = [outcome.stdout, outcome.stderr].filter((part) => part.length > 0).join('\n')
       const maxRaw = Number.isSafeInteger(config.maxRaw) && config.maxRaw > 0 ? config.maxRaw : DEFAULT_MAX_RAW
       // Lean tools do not pay a disk write unless the raw view is truncated.

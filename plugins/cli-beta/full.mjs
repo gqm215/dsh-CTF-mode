@@ -59,6 +59,13 @@ function mergeSpecs() {
   return { tierA, tierB, merged: [...byName.values()], coreNames }
 }
 
+/** GUI/TUI or long-running servers: they never exit on their own, so the
+ * definition caps their timeout instead of letting a turn hang for 60s. */
+const INTERACTIVE = new Set([
+  'jd-gui', 'qsstv', 'cutter', 'sonic-visualiser', 'pulseview', 'gtkwave',
+  'guymager', 'scrcpy', 'hexedit', 'frida-server',
+])
+
 const SHAPE_RANK = { rich: 0, standard: 1, lean: 2 }
 
 /** Attention order is data, not a gate: core first, then hot, then long tail.
@@ -77,6 +84,7 @@ export function shapeSpecs(hot = DEFAULT_HOT) {
     .map((spec) => ({
       ...spec,
       shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
+      interactive: INTERACTIVE.has(spec.name) ? true : undefined,
     }))
     .sort(byPriority)
 }
