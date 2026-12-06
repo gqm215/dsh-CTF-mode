@@ -1,0 +1,84 @@
+# Gap remediation plan (v2 tool layer → competition main force)
+
+Status: plan, 2026-12-06. Scope: `v2-tool-underlying-beta` (cli-beta + `dsh-ctf-mode`
+bundle). Goal: the 353-tool layer must be *used*, *trusted*, and *proven* before it
+can be the main force of a competition.
+
+## 0. What is already closed
+
+| Item | Evidence |
+|---|---|
+| 353 tools registered, flat, valid names | 55/55 tests; `fullSpecs.length === 353` |
+| per-tool schema depth (rich/standard/lean) | 115,341 chars ≈ 32.9k tokens (was 58.7k) |
+| attention order + category + alias notes | order test; notes test |
+| checksec routed to kali | live call returns RELRO/Canary/NX/PIE |
+| preflight (`npm run preflight`) | 342 WSL + 10 win, 0 missing |
+| exit 127 → actionable summary | `errors.test.mjs` |
+| interactive GUI/server cap (10s) | `flat-schema.test.mjs` |
+| objdump `--version` facts guard | `result.test.mjs` |
+| 10 resident CTF skills nudged (bash kept, backups kept) | `SKILL.md.bak-before-host-tools-20261206` |
+
+## 1. Open items by priority
+
+### P0 — blocks "main force"
+
+| # | Item | Why | Approach | Effort |
+|---|---|---|---|---|
+| A1 | **facts for top 10** | 350 tools return raw text; facts cut a round trip per call | parsers for nmap, ffuf, sqlmap, hashcat, binwalk, strings, readelf, checksec, exiftool, foremost; fixtures from real runs | M (4h) |
+| A2 | **stdin support** | `john --stdin`, `hashcat --stdin`, scripts reading pipes are unusable | add optional `stdin` string param; executor spawns with stdin `pipe` and writes; fall back to `'ignore'` when absent | M (3h) |
+| A3 | **per-call telemetry** | no evidence, no diagnosis, no A/B | append JSONL (`tool, argv sha, distro, ms, exit, bytes, timedOut, sandbox`) under `%TEMP%/cli-beta/telemetry.jsonl`, opt-in by config | S (1h) |
+| A4 | **error taxonomy** | only 127 is mapped | map spawn ENOENT, timeout, sandbox denial, non-zero exit to one actionable line each; keep raw | S (1h) |
+| A5 | **A/B harness** | no proof the layer helps | script: per challenge, run preset with and without `ctf-cli-full`, record tool calls / failures / solve time / tokens; 3 challenges (FatalFlaw, QualityInspection, mqx-broker) | L (1–2d) + runs |
+| A6 | **adoption wiring** | 353 tools still lose to bash | run `preflight` at triage; top-20 skills tool line (10 done, 7 third-party pending); one task→tool table in persona | M (2h) |
+
+### P1 — quality and speed
+
+| # | Item | Why | Approach | Effort |
+|---|---|---|---|---|
+| B1 | per-tool `maxRaw` | 8KB truncates tshark/nmap | `maxRaw` from spec (nmap 32k, tshark 64k, strings 16k) | S (1h) |
+| B2 | artifact cleanup | temp dir grows unbounded | prune on apply: keep newest N / older than 7d | S (30m) |
+| B3 | build signature consistency | cli-beta passes `config`, cli-layer passes `{config}` | call `spec.build(input, { config })`; test win overrides | S (30m) |
+| B4 | sandbox per-tool policy | global `off` | allow `sandbox: 'auto'` per spec class; document why off is default on the operator box | M (3h) |
+| B5 | timeout classes | 60s flat for lean | classes: quick 15s, scan 300s, long 900s (spec field, not shape) | S (1h) |
+
+### P2 — architecture, only after P0/P1
+
+| # | Item | Why | Approach | Effort |
+|---|---|---|---|---|
+| C1 | persistent WSL executor | 220–300ms is process startup | long-lived `wsl -e` JSON-line server; measure vs current before committing | L (2d spike) |
+| C2 | batch call | N calls × 250ms | one tool call accepts ordered argv list, per-step results; separate tool, not a replacement | M (1d) |
+| C3 | manifest in repo + CI | CSV lives in D:\CTF | copy normalized inventory into repo, regenerate in CI, run preflight | M (1d) |
+| C4 | scope decision | `ctf` preset only | decide whether other presets get a small subset (10 hot) or nothing | S (decision) |
+
+## 2. Sequencing
+
+**Phase 0 (next working block, ~1 day)**
+A2 stdin → A3 telemetry → A4 error taxonomy → B3 build signature → B1 maxRaw → B2 cleanup.
+Acceptance: new tests for each; suite stays green; a live `john --stdin` path returns a parsed result.
+
+**Phase 1 (~1 day)**
+A1 facts (top 10) with real fixtures. Acceptance: each parser has a fixture + negative test; summaries change only when the tool output has the expected shape.
+
+**Phase 2 (~1–2 days)**
+A6 adoption (7 third-party skills + task→tool table), A5 harness build.
+Acceptance: catalog shows the new lines; harness runs one challenge end-to-end.
+
+**Phase 3 (runs)**
+A5 on 3 challenges × 2 arms. Acceptance: a table of solve time, tool calls, failures, tokens; a written verdict on whether the layer stays.
+
+**Phase 4**
+B4, B5, C1 spike, C3, C4 decision. Only keep C1 if the measured win is >100ms/call.
+
+## 3. Non-goals / guardrails
+
+- Do not remove tools from disclosure; depth is data, not a gate.
+- Do not ban bash; the tool line is "prefer when equivalent", never "must".
+- Do not claim an A/B result without running it.
+- Do not touch the other agent's bundle files without saying exactly which files changed.
+
+## 4. Verification per phase
+
+- `npm run preflight` → 0 missing.
+- `node --test tests/cli-beta/*.test.mjs` (Windows node) → all green.
+- Live smoke: `checksec`, `7z`, `python3_13` stdin, one facts tool.
+- Phase 3 only: A/B table.
