@@ -135,3 +135,22 @@ transcripts.
   two arms (A = full row, B = `enable: []`) and the metrics. Aggregation is
   tested; the three challenge runs are the remaining work.
 - Suite: **75/75**.
+
+
+## Phase 3 results (2026-12-06)
+
+- **B5 timeout classes**: nmap/masscan/rustscan/ffuf/gobuster/feroxbuster/dirsearch/
+  nuclei/sqlmap/nikto/wpscan/subfinder = 300s; amass/hydra = 600s; john/hashcat =
+  1800s; httpx/whatweb = 120s; everything else keeps its previous value.
+- **B4 sandbox**: not implemented as a per-tool policy — deliberate. Confined
+  spawn (`workspace-write`/`read-only`) cannot launch `wsl.exe` on this host
+  (E_ACCESSDENIED / named-pipe denial, the same wall the built-in `pwsh` tool
+  hits), so a "confined" tool would simply fail. The ctf preset keeps
+  `sandbox: 'off'`; a non-WSL environment can set `sandbox: 'auto'` per row.
+- **C1 batch measurement**: 20 sequential calls = 4,475 ms (224 ms each); 20
+  commands inside one WSL invocation = 243 ms (12 ms each) — **95% saving**. That
+  is the case for a batch call (C2) over a persistent daemon (C1).
+- **Cold start reproduced**: the first call after an idle period took
+  **12,159 ms**, then 516 ms; a fresh process right after took 318 ms. So the
+  ~12s is a WSL resume stall, not a plugin bug. The `ctf-triage` preflight step
+  also warms the distro, which removes it from the first real call.

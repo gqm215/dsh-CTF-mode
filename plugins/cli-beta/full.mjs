@@ -70,6 +70,16 @@ const INTERACTIVE = new Set([
 /** Tools that read a real stdin; they get one optional `stdin` field. */
 const STDIN_TOOLS = new Set(['python3_13', 'john', 'hashcat', 'openssl', 'yq'])
 
+/** Timeout classes: a scan or a cracker is not a 60s call. */
+const TIMEOUT_MS = {
+  nmap: 300000, masscan: 300000, rustscan: 300000,
+  ffuf: 300000, gobuster: 300000, feroxbuster: 300000, dirsearch: 300000,
+  nuclei: 300000, sqlmap: 300000, nikto: 300000, wpscan: 300000,
+  subfinder: 300000, amass: 600000, hydra: 600000,
+  john: 1800000, hashcat: 1800000,
+  httpx: 120000, whatweb: 120000,
+}
+
 /** Tools whose raw view needs more than the 8KB default. */
 const MAX_RAW = {
   nmap: 32768,
@@ -132,6 +142,7 @@ export function shapeSpecs(hot = DEFAULT_HOT) {
       ...spec,
       ...(FACTS[spec.name] ?? {}),
       shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
+      timeoutMs: TIMEOUT_MS[spec.name] ?? spec.timeoutMs,
       interactive: INTERACTIVE.has(spec.name) ? true : undefined,
       stdin: STDIN_TOOLS.has(spec.name) ? true : undefined,
       maxRaw: MAX_RAW[spec.name],
