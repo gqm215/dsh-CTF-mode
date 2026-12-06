@@ -8,7 +8,7 @@ const DEFAULT_MAX_OUTPUT_BYTES = 65536
 export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
   if (typeof spawn !== 'function') throw new Error('createExecutor: spawn is required')
 
-  async function run({ spec, argv, cwd, env, timeoutMs, signal, agent }) {
+  async function run({ spec, argv, cwd, env, timeoutMs, signal, agent, stdin }) {
     const launch = buildLaunch({ ...spec, argv: argv ?? spec.argv ?? [] }, { cwd, env, config })
     let finalArgv = launch.argv
     let enforcement = 'none'
@@ -57,7 +57,7 @@ export function createExecutor({ spawn, sandbox, sandboxPolicy, config = {} }) {
         argv: finalArgv,
         cwd: launch.cwd,
         stdio: {
-          stdin: 'ignore',
+          stdin: typeof stdin === 'string' ? { data: stdin } : 'ignore',
           stdout: { maxBytes: maxOutputBytes },
           stderr: { maxBytes: maxOutputBytes },
         },

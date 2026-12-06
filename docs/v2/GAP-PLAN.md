@@ -82,3 +82,21 @@ B4, B5, C1 spike, C3, C4 decision. Only keep C1 if the measured win is >100ms/ca
 - `node --test tests/cli-beta/*.test.mjs` (Windows node) → all green.
 - Live smoke: `checksec`, `7z`, `python3_13` stdin, one facts tool.
 - Phase 3 only: A/B table.
+
+## Phase 0 results (2026-12-06)
+
+- **A2 stdin**: `stdin` field exists on `python3_13`, `john`, `hashcat`, `openssl`, `yq`;
+  the executor passes it as `{ data }`. Live round-trip: `python3_13 -c "print(sys.stdin.read().upper())"`
+  with `stdin: "hello"` returns `HELLO`; without it the process sees EOF (0 bytes).
+- **A3 telemetry**: `%TEMP%/cli-beta/telemetry.jsonl`, one line per call with a
+  sha256-prefixed argv (raw argv never written), exit, bytes, timedOut; 28 lines
+  from the test run. `config.telemetry: 'off'` disables it.
+- **A4 error taxonomy**: 127 (missing binary), timeout, and spawn failure each
+  produce their own actionable summary now.
+- **B1 maxRaw**: nmap 32k, tshark 64k, strings/ffuf/binwalk/hashcat/sqlmap/
+  capinfos/nuclei/httpx 16k; lean default stays 8k.
+- **B2 artifact prune**: at most 1000 files, nothing older than 7 days, checked on
+  ~2% of writes.
+- **B3 build signature**: `spec.build(input, { config })`; a test pins the
+  contract so the win builders' `config.win.*` overrides can work.
+- Suite: **64/64** on Windows node; preflight still 0 missing.

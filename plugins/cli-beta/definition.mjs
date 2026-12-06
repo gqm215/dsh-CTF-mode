@@ -5,6 +5,7 @@ import { surface } from './schema.mjs'
 
 const DEFAULT_WSL_PATH = '/home/godfather/CTF_Lab/Toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 import { makeResult, writeArtifact } from './result.mjs'
+import { recordTelemetry } from './telemetry.mjs'
 
 const DEFAULT_MAX_RAW = 8192
 const INTERACTIVE_TIMEOUT_MS = 10000
@@ -64,8 +65,9 @@ export function makeDefinition(spec, executor, config = {}) {
     },
     timeoutMs: declaredTimeout(spec),
     async execute(args, exec) {
+      const startedAt = Date.now()
       const input = args && typeof args === 'object' ? args : {}
-      const built = spec.build(input, config)
+      const built = spec.build(input, { config })
       const cwd = typeof input.workdir === 'string' && input.workdir.length > 0
         ? input.workdir
         : exec?.agent?.session?.header?.cwd
@@ -89,6 +91,7 @@ export function makeDefinition(spec, executor, config = {}) {
         timeoutMs,
         signal: exec?.signal,
         agent: exec?.agent,
+        stdin: typeof input.stdin === 'string' ? input.stdin : undefined,
       })
       const facts = view.facts && typeof spec.facts === 'function' ? spec.facts(outcome.stdout, input) : null
       let summaryText = typeof spec.summary === 'function' ? spec.summary(facts, input, outcome) : null
@@ -100,12 +103,28 @@ export function makeDefinition(spec, executor, config = {}) {
       if (!summaryText && outcome.timedOut && spec.interactive) {
         summaryText = `${spec.name}: interactive tool did not exit within ${timeoutMs}ms`
       }
+      if (!summaryText && outcome.exitCode === null && outcome.timedOut) {
+        summaryText = `${spec.name}: timed out after ${timeoutMs}ms`
+      }
+      if (!summaryText && /^spawn failed/.test(outcome.stderr)) {
+        summaryText = `${spec.name}: could not start (${outcome.stderr.split('\n')[0].slice(0, 160)})`
+      }
       const body = [outcome.stdout, outcome.stderr].filter((part) => part.length > 0).join('\n')
-      const maxRaw = Number.isSafeInteger(config.maxRaw) && config.maxRaw > 0 ? config.maxRaw : DEFAULT_MAX_RAW
+      const maxRaw = Number.isSafeInteger(spec.maxRaw) && spec.maxRaw > 0
+        ? spec.maxRaw
+        : Number.isSafeInteger(config.maxRaw) && config.maxRaw > 0 ? config.maxRaw : DEFAULT_MAX_RAW
       // Lean tools do not pay a disk write unless the raw view is truncated.
       const artifact = body.length > 0 && (view.artifactWhenShort || body.length > maxRaw)
         ? writeArtifact(body)
         : null
+      recordTelemetry({
+        tool: spec.name,
+        argv: built.argv ?? [],
+        distro: spec.distro,
+        ms: Date.now() - startedAt,
+        outcome,
+        config,
+      })
       return makeResult({
         summaryText,
         stdout: outcome.stdout,

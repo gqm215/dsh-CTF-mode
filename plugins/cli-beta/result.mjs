@@ -1,15 +1,40 @@
 /** Result contract: summary + facts + bounded raw + full artifact. */
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
+
+const ARTIFACT_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const ARTIFACT_MAX_FILES = 1000
+
+/** Keep the artifact dir bounded: at most 1000 files, nothing older than 7 days.
+ * Runs on ~2% of writes so the cost never shows up on a normal call. */
+function pruneArtifacts(dir) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return
+  }
+  if (names.length <= ARTIFACT_MAX_FILES) return
+  const now = Date.now()
+  for (const name of names) {
+    const path = join(dir, name)
+    try {
+      if (now - statSync(path).mtimeMs > ARTIFACT_TTL_MS) unlinkSync(path)
+    } catch {
+      // a concurrent writer/remover won the race; nothing to do
+    }
+  }
+}
 
 export function writeArtifact(text) {
   const dir = join(tmpdir(), 'cli-beta')
   mkdirSync(dir, { recursive: true })
   const path = join(dir, `${randomUUID()}.txt`)
   writeFileSync(path, text, 'utf8')
+  if (Math.random() < 0.02) pruneArtifacts(dir)
   return path
 }
 

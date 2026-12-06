@@ -18,6 +18,11 @@ export const ARGV_PARAM = {
   description: 'argv (no shell).',
 }
 
+export const STDIN_PARAM = {
+  type: 'string',
+  description: 'stdin text, written once before the process exits; omit for none.',
+}
+
 export const TIMEOUT_PARAM = {
   type: 'integer',
   description: 'Per-call timeout in milliseconds.',
@@ -64,11 +69,12 @@ export function standardDescription(spec) {
  */
 export function surface(spec) {
   const shape = spec.shape ?? ((spec.params && Object.keys(spec.params).length > 0) ? 'rich' : 'lean')
+  const stdin = spec.stdin ? { stdin: STDIN_PARAM } : {}
   if (shape === 'rich') {
     return {
       shape,
       description: spec.description,
-      parameters: { ...(spec.params ?? {}) },
+      parameters: { ...(spec.params ?? {}), ...stdin },
       facts: true,
       artifactWhenShort: true,
     }
@@ -77,7 +83,7 @@ export function surface(spec) {
     return {
       shape,
       description: standardDescription(spec),
-      parameters: { argv: ARGV_PARAM, timeoutMs: TIMEOUT_PARAM },
+      parameters: { argv: ARGV_PARAM, timeoutMs: TIMEOUT_PARAM, ...stdin },
       facts: false,
       artifactWhenShort: false,
     }
@@ -85,7 +91,7 @@ export function surface(spec) {
   return {
     shape,
     description: leanDescription(spec),
-    parameters: { argv: ARGV_PARAM },
+    parameters: { argv: ARGV_PARAM, ...stdin },
     facts: false,
     artifactWhenShort: false,
   }

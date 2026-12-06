@@ -20,3 +20,17 @@ test('an interactive tool that never exits says so', async () => {
   const result = await makeDefinition(spec, executor, {}).execute({ argv: [] })
   assert.match(result.summary, /interactive tool did not exit/)
 })
+
+test('a timeout becomes a clear summary', async () => {
+  const spec = fullSpecs.find((item) => item.name === '7z')
+  const executor = { run: async () => ({ ...base, exitCode: null, timedOut: true }) }
+  const result = await makeDefinition(spec, executor, {}).execute({ argv: [] })
+  assert.match(result.summary, /timed out after \d+ms/)
+})
+
+test('a spawn failure becomes a clear summary', async () => {
+  const spec = fullSpecs.find((item) => item.name === '7z')
+  const executor = { run: async () => ({ ...base, exitCode: null, stderr: 'spawn failed: ENOENT' }) }
+  const result = await makeDefinition(spec, executor, {}).execute({ argv: [] })
+  assert.match(result.summary, /could not start/)
+})

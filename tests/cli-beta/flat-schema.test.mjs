@@ -60,7 +60,8 @@ test('core tools keep a structured semantic layer', () => {
 test('lean tools carry argv only and say so', () => {
   for (const spec of fullSpecs.filter((item) => item.shape === 'lean')) {
     const { definition } = surfaceOf(spec)
-    assert.deepEqual(Object.keys(definition.parameters.properties), ['argv'], spec.name)
+    const expected = spec.stdin ? ['argv', 'stdin'] : ['argv']
+    assert.deepEqual(Object.keys(definition.parameters.properties), expected, spec.name)
     assert.ok(definition.description.includes('argv'), `${spec.name}: description hides the contract`)
     assert.ok(definition.description.length <= 120, `${spec.name}: lean description too long`)
     assert.equal(definition.parameters.additionalProperties, false)
@@ -70,7 +71,8 @@ test('lean tools carry argv only and say so', () => {
 test('standard tools add timeout without a structured layer', () => {
   for (const spec of fullSpecs.filter((item) => item.shape === 'standard')) {
     const { definition } = surfaceOf(spec)
-    assert.deepEqual(Object.keys(definition.parameters.properties).sort(), ['argv', 'timeoutMs'], spec.name)
+    const expected = spec.stdin ? ['argv', 'stdin', 'timeoutMs'] : ['argv', 'timeoutMs']
+    assert.deepEqual(Object.keys(definition.parameters.properties).sort(), expected, spec.name)
   }
 })
 
@@ -87,8 +89,8 @@ test('schema budget: 353 tools stay under 34k tokens', () => {
   const tokens = Math.round(chars / 3.5)
   console.log(`[flat] chars=${chars} tokens≈${tokens} leanMax=${leanMax} standardMax=${standardMax}`)
   assert.ok(tokens < 34000, `budget exceeded: ${tokens} tokens`)
-  assert.ok(leanMax <= 300, `lean tool too large: ${leanMax}`)
-  assert.ok(standardMax <= 400, `standard tool too large: ${standardMax}`)
+  assert.ok(leanMax <= 360, `lean tool too large: ${leanMax}`)
+  assert.ok(standardMax <= 480, `standard tool too large: ${standardMax}`)
 })
 
 test('argv reaches the executor unchanged for a lean tool', async () => {

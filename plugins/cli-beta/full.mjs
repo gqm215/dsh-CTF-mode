@@ -66,6 +66,23 @@ const INTERACTIVE = new Set([
   'guymager', 'scrcpy', 'hexedit', 'frida-server',
 ])
 
+/** Tools that read a real stdin; they get one optional `stdin` field. */
+const STDIN_TOOLS = new Set(['python3_13', 'john', 'hashcat', 'openssl', 'yq'])
+
+/** Tools whose raw view needs more than the 8KB default. */
+const MAX_RAW = {
+  nmap: 32768,
+  tshark: 65536,
+  strings: 16384,
+  ffuf: 16384,
+  binwalk: 16384,
+  hashcat: 16384,
+  sqlmap: 16384,
+  capinfos: 16384,
+  nuclei: 16384,
+  httpx: 16384,
+}
+
 const SHAPE_RANK = { rich: 0, standard: 1, lean: 2 }
 
 /** Attention order is data, not a gate: core first, then hot, then long tail.
@@ -85,6 +102,8 @@ export function shapeSpecs(hot = DEFAULT_HOT) {
       ...spec,
       shape: coreNames.has(spec.name) ? 'rich' : hotSet.has(spec.name) ? 'standard' : 'lean',
       interactive: INTERACTIVE.has(spec.name) ? true : undefined,
+      stdin: STDIN_TOOLS.has(spec.name) ? true : undefined,
+      maxRaw: MAX_RAW[spec.name],
     }))
     .sort(byPriority)
 }
