@@ -154,3 +154,21 @@ transcripts.
   **12,159 ms**, then 516 ms; a fresh process right after took 318 ms. So the
   ~12s is a WSL resume stall, not a plugin bug. The `ctf-triage` preflight step
   also warms the distro, which removes it from the first real call.
+
+
+## Phase 4 results (2026-12-06)
+
+- **C3 inventory in repo**: `tools/data/inventory-2026-12-05.csv` (35 KB, 650 rows)
+  now ships with the bundle; `python3 tools/gen-cli-manifest.py` defaults to it
+  (`CTF_INVENTORY_CSV` overrides). Re-running the generator against the repo copy
+  reproduces `manifest-full.mjs` byte-for-byte, so the manifest is now
+  reproducible without `D:\CTF`.
+- **C4 scope**: decision is to keep `scope: 'ctf'`. A preset that wants a subset
+  sets `enable: [..]` on its own row; no new bundle and no code change needed.
+- **C2 batch call**: evidence says a batch tool is worth up to 95% of the spawn
+  cost (12 ms/cmd vs 224 ms/cmd), but it adds a tool outside the inventory. Not
+  implemented; it needs a product decision: a `batch` host tool (safe argv list,
+  one WSL invocation) versus telling the model to put several commands in one
+  `bash` call (shell quoting returns). Current position: leave the decision open
+  until the A/B runs show whether multi-command workflows are the bottleneck.
+- Scripts: `npm run preflight`, `npm run manifest`.

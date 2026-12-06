@@ -31,6 +31,7 @@
     "tools"
   ],
   "scripts": {
-    "preflight": "node tools/preflight.mjs"
+    "preflight": "node tools/preflight.mjs",
+    "manifest": "python3 tools/gen-cli-manifest.py"
   }
 }

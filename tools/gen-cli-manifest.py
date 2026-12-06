@@ -9,7 +9,10 @@ import os
 import re
 import sys
 
-CSV_PATH = "/mnt/d/CTF/CTFenv/CTF工具链-全量实体清单-2026-12-05.csv"
+CSV_PATH = os.environ.get(
+    "CTF_INVENTORY_CSV",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "inventory-2026-12-05.csv"),
+)
 OUT = "plugins/cli-beta/manifest-full.mjs"
 
 EXCLUDE_NAMES = {
