@@ -25,14 +25,6 @@
         pathPrefix: 'export PATH="$HOME/CTF_Lab/Toolchain/bin:$HOME/.local/bin:$HOME/bin:$PATH"; '
 
 - insert:
-    - id: ctf-cli-full
-      name: ./plugins/cli-beta/index-full.mjs
-      config:
-        scope: ctf
-        sandbox: 'off'
-        distro: 'kali-linux'
-
-- insert:
     - id: preset-ctf
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -155,3 +147,8 @@
               searchTimeoutMs: 60000
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: ctf-cli-full
+            name: dsh-ctf-mode/cli-beta
+            config:
+              sandbox: 'off'
+              distro: 'kali-linux'

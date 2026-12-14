@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { apply, scopeWhen } from '../../plugins/cli-beta/index-full.mjs'
-
-const activated = (agentPreset) => ({ agent: { session: { header: { agentPreset } } } })
+import { apply } from '../../plugins/cli-beta/index-full.mjs'
 
 function fakeCtx() {
   const entries = []
@@ -11,9 +10,8 @@ function fakeCtx() {
     get: () => undefined,
     subprocess: { spawn: () => { throw new Error('spawn is not used at registration time') } },
     tools: {
-      get: () => undefined,
-      register(definition, options = {}) {
-        entries.push({ definition, options })
+      register(definition) {
+        entries.push(definition)
         return () => {}
       },
     },
@@ -34,38 +32,23 @@ function withWin32(run) {
   }
 }
 
-test('scope ctf gates disclosure on the ctf agent preset', () => {
-  const when = scopeWhen({ scope: 'ctf' })
-  assert.equal(typeof when, 'function')
-  assert.equal(when(activated('ctf')), true)
-  assert.equal(when(activated('standard')), false)
-  assert.equal(when(activated(undefined)), false)
-  assert.equal(when(undefined), false)
-  assert.equal(when({}), false)
+test('the flat row is a preset plugin entry, not a bundle-level row', () => {
+  const yml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8')
+  assert.ok(!yml.includes('name: ./plugins/cli-beta/index-full.mjs'), 'top-level row is back')
+  assert.ok(yml.includes('name: dsh-ctf-mode/cli-beta'))
+  const preset = yml.indexOf('id: preset-ctf')
+  const entry = yml.indexOf('name: dsh-ctf-mode/cli-beta')
+  assert.ok(preset >= 0 && entry > preset, 'cli-full entry must sit inside preset-ctf.plugins')
 })
 
-test('no scope means no disclosure predicate', () => {
-  assert.equal(scopeWhen({}), undefined)
-  assert.equal(scopeWhen(undefined), undefined)
-  assert.equal(scopeWhen({ scope: 'global' }), undefined)
+test('the package exposes the preset entry subpath', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+  assert.equal(pkg.exports['./cli-beta'], './plugins/cli-beta/index-full.mjs')
 })
 
-test('bundle row registers the flat list and attaches the ctf predicate', () => {
-  const ctx = fakeCtx()
-  withWin32(() => apply(ctx, { scope: 'ctf', sandbox: 'off', distro: 'kali-linux' }))
-  assert.equal(ctx.entries.length, 353)
-  for (const { options } of ctx.entries) {
-    assert.equal(typeof options.when, 'function')
-    assert.equal(options.when(activated('ctf')), true)
-    assert.equal(options.when(activated('standard')), false)
-  }
-})
-
-test('without scope the row registers with no when option', () => {
+test('the row registers the flat list in the preset scope without the removed when option', () => {
   const ctx = fakeCtx()
   withWin32(() => apply(ctx, { sandbox: 'off', distro: 'kali-linux' }))
   assert.equal(ctx.entries.length, 353)
-  for (const { options } of ctx.entries) {
-    assert.deepEqual(options, {})
-  }
+  assert.equal(new Set(ctx.entries.map((definition) => definition.name)).size, 353)
 })

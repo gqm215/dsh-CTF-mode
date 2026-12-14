@@ -15,7 +15,8 @@
   "exports": {
     ".": "./plugins/wait-control.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./cli-beta": "./plugins/cli-beta/index-full.mjs"
   },
   "files": [
     "CHANGELOG.md",
