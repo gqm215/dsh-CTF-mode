@@ -16,7 +16,7 @@
     ".": "./plugins/wait-control.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./cli-beta": "./plugins/cli-beta/index-full-lazy.mjs",
+    "./cli-beta": "./plugins/cli-beta/index-full-dispatch.mjs",
     "./tool-reliability": "./plugins/tool-reliability/index.mjs",
     "./shell-routing": "./plugins/ctf-shell-routing.mjs",
     "./wsl-bash": "./plugins/wsl-bash.mjs"

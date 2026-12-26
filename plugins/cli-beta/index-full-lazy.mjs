@@ -81,7 +81,11 @@ export function apply(ctx, config = {}) {
   const definitionFor = (spec) => {
     let definition = definitions.get(spec.name)
     if (definition === undefined) {
-      definition = makeDefinition(spec, executor, effective)
+      // Keep activated CLI tools deferred. DSH's addition-only route then
+      // activates them through a developer `tool-addition` block in history,
+      // instead of treating their full schema as an immediate tool on every
+      // request. `cli_tools` stays the only immediate CLI-layer definition.
+      definition = { ...makeDefinition(spec, executor, effective), deferLoading: true }
       definitions.set(spec.name, definition)
     }
     return definition

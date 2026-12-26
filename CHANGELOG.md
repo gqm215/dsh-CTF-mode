@@ -15,9 +15,10 @@
   `MECHANISM_NOT_AVAILABLE`; planned mechanisms require implementation + matched-task evidence
   before activation. Design/evidence: `docs/v3/COLLABORATION-MECHANISMS.md`.
 - **Converged branch compatibility.** Merged `v2-tool-underlying-dsh030` updates: DSH
-  `^0.3.0-rc.5` and configured-distro fix, plus lazy per-Agent CLI disclosure through
-  `cli_tools`; kept CTF-scoped WSL bash, shell-routing guard and tool-reliability/`run_script`.
-  Package version is `1.3.0-v3.0.0`; `./cli-beta` exports the lazy entry.
+  `^0.3.0-rc.5` and configured-distro fix, plus CLI wrapper experiments ending in the
+  default-disable decision because adoption/benefit were not demonstrated. Kept CTF-scoped
+  WSL bash, shell-routing guard and tool-reliability/`run_script`. Package version is
+  `1.3.0-v3.0.0`; `./cli-beta` points at the disabled dispatcher implementation for reference.
 
 - **Structured ToolResult contract.** Tool results now expose `ok/status/error_class`, explicit
   `exit_code` (including `0`), `signal`, `timed_out`, `cancelled`, `duration_ms`, separate
@@ -40,13 +41,28 @@
   configured `distro` now drives its WSL specs (default `kali-linux`), so a host without the
   curated specs' `Ubuntu-26.04` build distro no longer fails with `WSL_E_DISTRO_NOT_FOUND`.
   Registration remains inside the `ctf` preset only.
-- **Lazy per-Agent CLI disclosure.** The CTF preset no longer puts 353 CLI ToolDefinitions in
+- **CLI wrapper experiments (inactive by default; kept for reference/tests).** Lazy per-Agent
+  CLI disclosure had removed 353 per-step CLI definitions: the CTF preset no longer put 353 CLI ToolDefinitions in
   every model request. Tools live in a per-Agent registry and the model activates only what it
   needs through `cli_tools` (`{"names":[...]}` or `{"query":"..."}`); activated tools become
-  direct tools on the next model step. First-step tool count drops from 413 to 61 on the test
-  host; after activation the request carries 62 tools instead of 413. A trivial objdump task
-  used ~89k total tokens in 3 model steps (activation included) versus ~128k in 2 steps with
-  the flat list (measured from session logs on 2026-12-27).
+  direct tools on the next model step. Activated definitions keep `deferLoading: true`, so
+  DSH's addition-only route activates them through a developer `tool-addition` history block
+  instead of rewriting the immediate declaration list on every step. First-step tool count drops
+  from 413 to 61 on the test host; after activation the request carries 62 tools (1 deferred)
+  instead of 413 immediate tools. A trivial objdump task used ~89k total tokens in 3 model
+  steps (activation included) versus ~128k in 2 steps with the flat list (measured from session
+  logs on 2026-12-27).
+- **Single stable `ctf_cli` dispatcher (intermediate experiment; inactive).** Replaces the activation-gated lazy
+  flow: every one of the 353 specs is callable from step one through one small tool, with no
+  per-Agent activation set and no result/call cap. `{"action":"run","tool":"objdump","args":{...}}`
+  dispatches to the real structured definition/executor; `schema` returns a tool's parameters and
+  `search` is an unlimited inventory lookup. This keeps the immediate CLI schema to one entry
+  that is present from the first request instead of 353 per-tool declarations.
+- **CLI wrapper layer disabled by default.** The `ctf-cli-full` preset row is now
+  `disabled: true`; the CTF preset no longer registers `ctf_cli`, `cli_tools` or any per-tool
+  CLI wrapper. The audit found zero organic use of 353 wrappers and no demonstrated task gain;
+  the preset uses normal built-in file/shell tools. The `cli-beta` implementations remain in
+  the tree (inactive) for reference/tests.
 
 ## 1.2.3 — 2026-12-05
 

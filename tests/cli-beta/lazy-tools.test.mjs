@@ -61,6 +61,7 @@ test('cli_tools names activates only the named tools for that Agent', async () =
   // The returned schema is the real rich definition, not a stub.
   const props = state.included.get('objdump', agent).parameters.properties
   for (const field of ['file', 'mode', 'section']) assert.ok(field in props, field)
+  assert.equal(state.included.get('objdump', agent).deferLoading, true)
 })
 
 test('cli_tools query activates a bounded set and r2 resolves to radare2', async () => {
