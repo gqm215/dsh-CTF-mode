@@ -22,6 +22,11 @@
   dispatches to the real structured definition/executor; `schema` returns a tool's parameters and
   `search` is an unlimited inventory lookup. This keeps the immediate CLI schema to one entry
   that is present from the first request instead of 353 per-tool declarations.
+- **CLI wrapper layer disabled by default.** The `ctf-cli-full` preset row is now
+  `disabled: true`; the CTF preset no longer registers `ctf_cli`, `cli_tools` or any per-tool
+  CLI wrapper. The audit found zero organic use of 353 wrappers and no demonstrated task gain;
+  the preset uses normal built-in file/shell tools. The `cli-beta` implementations remain in
+  the tree (inactive) for reference/tests.
 
 ## 1.2.3 — 2026-12-05
 
