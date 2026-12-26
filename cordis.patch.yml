@@ -152,3 +152,11 @@
             config:
               sandbox: 'off'
               distro: 'kali-linux'
+          # Tool-call reliability layer: structured result contract and
+          # cross-language script runner. Host tools only; no controller/queue.
+          - id: ctf-tool-reliability
+            name: dsh-ctf-mode/tool-reliability
+            config:
+              distro: 'kali-linux'
+              timeoutMs: 120000
+              maxOutputBytes: 65536

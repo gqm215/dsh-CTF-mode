@@ -83,6 +83,14 @@ copy mode\config.example.yaml 为 config.yaml
 
 依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 
+### 工具调用可靠性层（`feat/tool-call-reliability`）
+
+该分支新增 `ctf-tool-reliability` preset 行与 `run_script` 工具（[设计说明](docs/v3/TOOL-CALL-RELIABILITY.md)）：
+
+- `bash` 在真实执行后即使退出0也明确返回 `[exit code: 0]`；默认启用 `pipefail`（不启用 `errexit`，可用 `pipefail: false` 关闭）。
+- `run_script` 支持 bash/Python/PowerShell，代码落受控临时脚本文件后按 argv 执行，避免内联引号/heredoc；返回退出码、信号、超时、分离stdout/stderr、可恢复spill引用与保守诊断线索。
+- `plugins/tool-reliability/result.mjs` 统一结果契约，为后续失败统计/长任务/输出游标提供稳定字段；仅工具层，不含任务分类、skill、Controller或队列策略。
+
 ## 环境框架（三层，按需）
 
 模式要真正做题，需要一个与本机工具对接的三层结构。**仓库只搭骨架，不安装、不分发工具**：

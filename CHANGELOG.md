@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — feat/tool-call-reliability
+
+- **Structured ToolResult contract.** Tool results now expose `ok/status/error_class`, explicit
+  `exit_code` (including `0`), `signal`, `timed_out`, `cancelled`, `duration_ms`, separate
+  stdout/stderr, truncation/spill references and conservative diagnostics. API success is no
+  longer conflated with command success. External cancellation without a real exit/signal is
+  `cancelled`/`ok:false`, never `ok`.
+- **`wsl-bash` always reports exit status.** Real commands now end with `[exit code: N]` even for
+  `N=0`; configuration errors remain distinct. Default bash wrapping enables `pipefail` (not
+  `errexit`, which would change probe semantics) and can be disabled with `pipefail: false`.
+  Timeouts retain already-produced stdout/stderr with the timeout marker; missing exit/signal
+  reports `[exit status unavailable]` instead of fabricating exit 0.
+- **New `run_script` host tool.** Runs bash/Python/PowerShell from a controlled temporary script
+  file via argv (no `python -c`/heredoc quoting), supports args/stdin/env/workdir/timeout, returns
+  separate streams and a per-runner private spill directory for bounded preview output.
+- **Bundle wiring:** package export `./tool-reliability`, preset row `ctf-tool-reliability`.
+  Scope is tool calls only; no task-classification, skill, Controller or queue policy is added.
+
 ## 1.2.3 — 2026-12-05
 
 - **Config errors are now distinguishable from real exits.** A bad `distro`, an unavailable
