@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-27
+
+- **DSH 0.3.0-rc.5 compatibility.** `engines.dsh` is `^0.3.0-rc.5`. A full-row plugin entry's
+  configured `distro` now drives its WSL specs (default `kali-linux`), so a host without the
+  curated specs' `Ubuntu-26.04` build distro no longer fails with `WSL_E_DISTRO_NOT_FOUND`.
+  Registration remains inside the `ctf` preset only.
+
 ## 1.2.3 — 2026-12-05
 
 - **Config errors are now distinguishable from real exits.** A bad `distro`, an unavailable

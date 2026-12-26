@@ -27,11 +27,24 @@ function optional(ctx, key) {
   }
 }
 
+/**
+ * Resolve the specs for one row configuration. The row's `distro` is the
+ * runtime that executes its WSL tools; a curated spec's build-host default
+ * (Ubuntu-26.04) applies only when the config names none. A host without that
+ * build distro can point the whole row at its installed runtime (this
+ * deployment: kali-linux) without editing every curated spec.
+ */
+export function specsForConfig(config = {}) {
+  const distro = typeof config.distro === 'string' && config.distro.length > 0 ? config.distro : 'kali-linux'
+  const base = Array.isArray(config.hot) ? shapeSpecs(config.hot) : fullSpecs
+  return base.map((spec) => (spec.side === 'wsl' ? { ...spec, distro } : spec))
+}
+
 export function apply(ctx, config = {}) {
   if (process.platform !== 'win32') return
   // The 2026-12-05 inventory is kali-first; Ubuntu only serves the host.
   const effective = { distro: 'kali-linux', ...config }
-  const specs = Array.isArray(config.hot) ? shapeSpecs(config.hot) : fullSpecs
+  const specs = specsForConfig(effective)
 
   const executor = createExecutor({
     spawn: (spec) => ctx.subprocess.spawn(spec),
