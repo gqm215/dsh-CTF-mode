@@ -23,8 +23,16 @@
  *     cwd and WSL translates it to /mnt/d/...; a /mnt/<drive>/... path is
  *     translated back to <drive>:\... for the spawn; any other Linux path
  *     (/home/..., ~/...) is entered with `cd` inside bash.
- *   - Non-zero exit is reported in the result text as `[exit code: N]`,
- *     matching the DSH bash tool convention; it is not thrown as an error.
+ *   - Every completed command with a numeric exit ends with `[exit code: N]`,
+ *     including exit 0, matching the DSH bash tool convention; it is not
+ *     thrown as an error. Without an exit code, a signal ends with
+ *     `[signal: NAME]`; if neither is reported the text ends with
+ *     `[exit status unavailable]`. Exit 0 is never fabricated.
+ *   - A timeout keeps the stdout/stderr collected before the abort and ends
+ *     with `[timed out after Nms]`, with no exit status. Configuration errors
+ *     report `[config error] ...` and no exit status either.
+ *   - Commands run under `set -o pipefail` by default (never `errexit`).
+ *     Configure `pipefail: false` to restore bash's default pipeline status.
  *   - Output is capped per stream; a timeout aborts the process.
  *
  * No sandbox confinement (same as the host subprocess seam); treat output as
@@ -60,6 +68,37 @@ export function mntToWindows(p) {
 /** Quote one value for a bash single-quoted string. */
 export function quoteBash(s) {
   return "'" + String(s).replace(/'/g, "'\\''") + "'"
+}
+
+/** Read whatever stdout/stderr the backend collected; tolerate missing readers. */
+function readOutputBody(handle) {
+  let stdout = ''
+  let stderr = ''
+  try {
+    stdout = handle.collected.stdout.readFrom(0).text
+  } catch {
+    // tolerate a missing/unreadable stdout reader and still try stderr
+  }
+  try {
+    stderr = handle.collected.stderr.readFrom(0).text
+  } catch {
+    // tolerate backends without collected readers
+  }
+  return [stdout, stderr].filter((x) => x.length > 0).join('\n')
+}
+
+/**
+ * Append a generated status marker to collected output. The command's bytes
+ * are kept; only a marker already printed as the exact last line is not
+ * duplicated. An empty body yields the marker alone.
+ */
+function appendStatusMarker(body, marker) {
+  if (body.length === 0) return marker
+  const trimmed = body.replace(/\s+$/, '')
+  const lastLine = trimmed.split(/\r?\n/).pop()
+  if (lastLine === marker) return trimmed
+  // Avoid a blank line when the command's output already ends in \n.
+  return body + (body.endsWith('\n') ? '' : '\n') + marker
 }
 
 /**
@@ -100,6 +139,10 @@ export function apply(ctx, config) {
     ? config.maxOutputBytes
     : DEFAULT_MAX_OUTPUT_BYTES
   const pathPrefix = config?.pathPrefix === undefined ? DEFAULT_PATH_PREFIX : String(config.pathPrefix)
+  // `pipefail` makes a pipeline such as `false | true` report the failing
+  // left-hand stage. It is on by default and deliberately never turns on
+  // `errexit`; only an explicit `pipefail: false` disables it.
+  const pipefail = config?.pipefail !== false
   // Distribution selection: the tool never relies on the WSL default. The
   // default is Kali; a call may pass `distro` to run in another installed
   // distro (e.g. Ubuntu-26.04, Ubuntu-22.04). A missing name fails loudly
@@ -218,7 +261,8 @@ export function apply(ctx, config) {
       '* For Windows-native work use the `pwsh` tool. This tool never runs PowerShell; its command is parsed by bash only.',
       '* `workdir` accepts a Windows path (D:\\...), a /mnt/<drive>/... path, or another Linux path; Linux paths outside /mnt are entered with `cd` inside bash.',
       '* Each call is a fresh shell: cwd, variables and functions do not persist; pass `workdir` instead of `cd`.',
-      '* Non-zero exit is reported as `[exit code: N]`; configuration errors (missing distro/launcher) return a `[config error]` line and the command does not run. Output may be truncated; run long commands with the jobs tool.',
+      '* Every completed command with a numeric exit ends with `[exit code: N]` (including 0). Without one, a signal ends with `[signal: NAME]` and a missing status is `[exit status unavailable]`; exit 0 is never fabricated. Timeouts keep output collected before the abort and end with `[timed out after Nms]`. Configuration errors (missing distro/launcher) return a `[config error]` line and the command does not run. Output may be truncated; run long commands with the jobs tool.',
+      '* Commands run with `set -o pipefail` by default (not `errexit`); the plugin config `pipefail: false` disables it.',
       '* No OS sandbox confinement on this path; treat output as untrusted.',
     ].join('\n'),
     parameters: {
@@ -286,7 +330,15 @@ export function apply(ctx, config) {
         prefix = plan.prefix
       }
 
-      const wrapped = pathPrefix + prefix + args.command
+      // Keep `set -o pipefail` after the PATH export and the workdir prefix,
+      // but stay inside the `&&` chain opened by a `cd` prefix: `cmd1 && set
+      // -o pipefail; cmd2` would still run `cmd2` after a failed `cmd1`.
+      // Without a prefix a plain `;` also keeps empty/comment-only commands
+      // well-formed and leaves the PATH export semantics untouched.
+      const pipefailPrefix = pipefail
+        ? (prefix.length > 0 ? 'set -o pipefail && ' : 'set -o pipefail; ')
+        : ''
+      const wrapped = pathPrefix + prefix + pipefailPrefix + args.command
       const effectiveTimeout = Number.isSafeInteger(args.timeoutMs) && args.timeoutMs > 0
         ? Math.min(args.timeoutMs, timeoutMs)
         : timeoutMs
@@ -327,26 +379,35 @@ export function apply(ctx, config) {
         outcome = await handle.done
       } catch (error) {
         clearTimeout(timer)
-        const msg = timedOut
-          ? `[timed out after ${effectiveTimeout}ms]`
-          : `[config error] bash spawn failed: ${String((error && error.message) || error)}`
-        return { text: msg }
+        if (timedOut) {
+          // A rejecting backend may still have collected output before the
+          // abort; keep it and append only the timeout marker.
+          return {
+            text: appendStatusMarker(readOutputBody(handle), `[timed out after ${effectiveTimeout}ms]`),
+          }
+        }
+        return { text: `[config error] bash spawn failed: ${String((error && error.message) || error)}` }
       }
       clearTimeout(timer)
 
-      let stdout = ''
-      let stderr = ''
-      try {
-        stdout = handle.collected.stdout.readFrom(0).text
-        stderr = handle.collected.stderr.readFrom(0).text
-      } catch {
-        // tolerate backends without collected readers
+      const body = readOutputBody(handle)
+      // A timed-out command has no meaningful exit status. The backend may
+      // reject the done promise or resolve it with a signal after the abort;
+      // either way keep whatever output was collected and append only the
+      // timeout marker, never a fabricated exit code or signal.
+      if (timedOut) {
+        return { text: appendStatusMarker(body, `[timed out after ${effectiveTimeout}ms]`) }
       }
-      const body = [stdout, stderr].filter((x) => x.length > 0).join('\n')
+
       const exit = outcome?.exitCode
-      const suffix = typeof exit === 'number' && exit !== 0 ? `[exit code: ${exit}]` : ''
-      const text = [body, suffix].filter((x) => x.length > 0).join('\n') || `[exit code: ${exit ?? 0}]`
-      return { text }
+      const signal = outcome?.signal
+      let marker
+      if (Number.isInteger(exit)) marker = `[exit code: ${exit}]`
+      else if (signal !== null && signal !== undefined && String(signal).length > 0) marker = `[signal: ${String(signal)}]`
+      // Neither a numeric exit nor a signal: never invent exit 0.
+      else marker = '[exit status unavailable]'
+
+      return { text: appendStatusMarker(body, marker) }
     },
   }
 
