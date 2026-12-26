@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased — feat/tool-call-reliability
+## Unreleased — v3-collab-control-plane (1.3.0-v3.0.0)
+
+- **Collaboration mechanism #0 (default): Controlled Campaign.** Added the executable
+  `control-plane/` prototype: task-class/judge-contract separation, ticket queue with
+  soft/hard caps, usage budgets, event-driven heartbeat/stall/no-progress stop rules,
+  evidence gates and result-closed metrics. Lead is non-executing and does not pull/dispatch
+  tasks; controller/Console own intake/dispatch/bookkeeping; Executor is the only execution
+  role; local proofs need an independent auditor. `dispatch/complete/fail/ack-stop` reject
+  the Lead actor; event-driven roles do not sleep/poll or call `wait_agent`.
+- **Mechanism registry.** `ctfctl mechanisms` lists **#0 implemented_default** and
+  **M1–M5 planned** (independent oracle ensemble, on-demand specialists, persistent worker pool,
+  structured debate, federated teams). `init --mechanism <non-zero>` fails with
+  `MECHANISM_NOT_AVAILABLE`; planned mechanisms require implementation + matched-task evidence
+  before activation. Design/evidence: `docs/v3/COLLABORATION-MECHANISMS.md`.
+- **Converged branch compatibility.** Merged `v2-tool-underlying-dsh030` updates: DSH
+  `^0.3.0-rc.5` and configured-distro fix, plus lazy per-Agent CLI disclosure through
+  `cli_tools`; kept CTF-scoped WSL bash, shell-routing guard and tool-reliability/`run_script`.
+  Package version is `1.3.0-v3.0.0`; `./cli-beta` exports the lazy entry.
 
 - **Structured ToolResult contract.** Tool results now expose `ok/status/error_class`, explicit
   `exit_code` (including `0`), `signal`, `timed_out`, `cancelled`, `duration_ms`, separate
@@ -16,7 +33,20 @@
   file via argv (no `python -c`/heredoc quoting), supports args/stdin/env/workdir/timeout, returns
   separate streams and a per-runner private spill directory for bounded preview output.
 - **Bundle wiring:** package export `./tool-reliability`, preset row `ctf-tool-reliability`.
-  Scope is tool calls only; no task-classification, skill, Controller or queue policy is added.
+  This slice itself is tool calls only; the separate `control-plane/` prototype adds the
+  v3 collaboration mechanisms. Skill policy remains unchanged (not a dependency).
+
+- **DSH 0.3.0-rc.5 compatibility.** `engines.dsh` is `^0.3.0-rc.5`. A full-row plugin entry's
+  configured `distro` now drives its WSL specs (default `kali-linux`), so a host without the
+  curated specs' `Ubuntu-26.04` build distro no longer fails with `WSL_E_DISTRO_NOT_FOUND`.
+  Registration remains inside the `ctf` preset only.
+- **Lazy per-Agent CLI disclosure.** The CTF preset no longer puts 353 CLI ToolDefinitions in
+  every model request. Tools live in a per-Agent registry and the model activates only what it
+  needs through `cli_tools` (`{"names":[...]}` or `{"query":"..."}`); activated tools become
+  direct tools on the next model step. First-step tool count drops from 413 to 61 on the test
+  host; after activation the request carries 62 tools instead of 413. A trivial objdump task
+  used ~89k total tokens in 3 model steps (activation included) versus ~128k in 2 steps with
+  the flat list (measured from session logs on 2026-12-27).
 
 ## 1.2.3 — 2026-12-05
 

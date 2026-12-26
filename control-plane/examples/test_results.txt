@@ -1,0 +1,28 @@
+test_cli_lists_mechanisms_and_rejects_planned (test_control_plane.TestCLI.test_cli_lists_mechanisms_and_rejects_planned) ... ok
+test_cli_refuses_mismatched_mode (test_control_plane.TestCLI.test_cli_refuses_mismatched_mode) ... ok
+test_json_end_to_end_and_brief (test_control_plane.TestCLI.test_json_end_to_end_and_brief) ... ok
+test_prompt_contract_tokens_resolve (test_control_plane.TestCLI.test_prompt_contract_tokens_resolve) ... ok
+test_candidate_unconfirmed_is_zero_credit (test_control_plane.TestEvidenceAndMetrics.test_candidate_unconfirmed_is_zero_credit) ... ok
+test_local_exploit_is_distinct_result_type (test_control_plane.TestEvidenceAndMetrics.test_local_exploit_is_distinct_result_type) ... ok
+test_local_proof_needs_independent_audit_and_stays_local (test_control_plane.TestEvidenceAndMetrics.test_local_proof_needs_independent_audit_and_stays_local) ... ok
+test_platform_acceptance_is_lead_and_receipt_gated (test_control_plane.TestEvidenceAndMetrics.test_platform_acceptance_is_lead_and_receipt_gated) ... ok
+test_categories_and_recipes (test_control_plane.TestFailures.test_categories_and_recipes) ... ok
+test_budget_milestones_and_stop (test_control_plane.TestHealth.test_budget_milestones_and_stop) ... ok
+test_heartbeat_checkpoint_and_no_progress_stop (test_control_plane.TestHealth.test_heartbeat_checkpoint_and_no_progress_stop) ... ok
+test_repeated_failure_fingerprint_requires_method_change (test_control_plane.TestHealth.test_repeated_failure_fingerprint_requires_method_change) ... ok
+test_usage_report_drives_budget (test_control_plane.TestHealth.test_usage_report_drives_budget) ... ok
+test_cancel_and_reopen_emits_events (test_control_plane.TestLifecycle.test_cancel_and_reopen_emits_events) ... ok
+test_failure_retry_and_lead_only_reopen (test_control_plane.TestLifecycle.test_failure_retry_and_lead_only_reopen) ... ok
+test_topology_heuristic (test_control_plane.TestLifecycle.test_topology_heuristic) ... ok
+test_control_profiles_are_selectable_and_overridable (test_control_plane.TestModeBoundary.test_control_profiles_are_selectable_and_overridable) ... ok
+test_mechanism_zero_is_default_and_others_are_planned (test_control_plane.TestModeBoundary.test_mechanism_zero_is_default_and_others_are_planned) ... ok
+test_other_presets_are_separate (test_control_plane.TestModeBoundary.test_other_presets_are_separate) ... ok
+test_preset_task_class_contract (test_control_plane.TestModeBoundary.test_preset_task_class_contract) ... ok
+test_validation_errors (test_control_plane.TestModeBoundary.test_validation_errors) ... ok
+test_idempotent_dispatch_and_claim_dedup (test_control_plane.TestQueue.test_idempotent_dispatch_and_claim_dedup) ... ok
+test_soft_and_hard_limits_reserve_urgent_slots (test_control_plane.TestQueue.test_soft_and_hard_limits_reserve_urgent_slots) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 8.490s
+
+OK

@@ -1,8 +1,8 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.3.0-tool-reliability.1",
+  "version": "1.3.0-v3.0.0",
   "private": true,
-  "description": "DSH CTF mode bundle: installs the 'ctf' agent preset (12 entry skills, per-challenge blackboard, fast submit + behavior audit, knowledge retrieval) with CTF-preset-scoped WSL `bash`, a deterministic shell-routing guard, and the native Windows `pwsh`.",
+  "description": "DSH CTF mode bundle: installs the 'ctf' agent preset with CTF-preset-scoped WSL `bash`, lazy CLI tool disclosure, structured tool-call reliability/`run_script`, a deterministic shell-routing guard, and the native Windows `pwsh`.",
   "type": "module",
   "dsh": {
     "bundle": {
@@ -10,13 +10,13 @@
     }
   },
   "engines": {
-    "dsh": "0.2.2-rc.5"
+    "dsh": "^0.3.0-rc.5"
   },
   "exports": {
     ".": "./plugins/wait-control.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./cli-beta": "./plugins/cli-beta/index-full.mjs",
+    "./cli-beta": "./plugins/cli-beta/index-full-lazy.mjs",
     "./tool-reliability": "./plugins/tool-reliability/index.mjs",
     "./shell-routing": "./plugins/ctf-shell-routing.mjs",
     "./wsl-bash": "./plugins/wsl-bash.mjs"
@@ -24,6 +24,7 @@
   "files": [
     "CHANGELOG.md",
     "README.md",
+    "control-plane",
     "cordis.patch.yml",
     "docs",
     "examples",
@@ -37,6 +38,7 @@
   "scripts": {
     "preflight": "node tools/preflight.mjs",
     "manifest": "python3 tools/gen-cli-manifest.py",
-    "test:reliability": "node --test tests/tool-reliability/*.test.mjs"
+    "test:reliability": "node --test tests/tool-reliability/*.test.mjs",
+    "test:control-plane": "python3 -m unittest discover -s control-plane/tests -v"
   }
 }

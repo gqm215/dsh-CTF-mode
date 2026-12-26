@@ -1,0 +1,211 @@
+{
+  "queue": {
+    "normal_dispositions": [
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED",
+      "STARTED"
+    ],
+    "before": {
+      "active": 12,
+      "queued": 0,
+      "queue_positions": []
+    },
+    "urgent_1": {
+      "disposition": "STARTED",
+      "state": "active",
+      "active_total": 13
+    },
+    "urgent_2": {
+      "disposition": "STARTED",
+      "state": "active",
+      "active_total": 14
+    },
+    "urgent_3_overflow": {
+      "disposition": "STARTED",
+      "state": "active",
+      "queue_position": null
+    },
+    "after_one_completion": {
+      "active": 14,
+      "queued": 0,
+      "promoted_task": null
+    },
+    "activation_limit_errors_observed": 0
+  },
+  "health": {
+    "at_104": [
+      "REPORT_OVERDUE"
+    ],
+    "at_109": [
+      "STALLED"
+    ],
+    "at_111": [
+      "CHECKPOINT_NO_FACT"
+    ],
+    "after_verified_fact": {
+      "stalled": 0,
+      "checkpoint_round": 0
+    },
+    "at_142": [
+      "STOP_NO_PROGRESS"
+    ],
+    "after_runtime_stop_ack": {
+      "attempt_state": "stopped_no_progress",
+      "active_total": 0
+    },
+    "final_task_status": "dead_end",
+    "budget_events": {
+      "at_1004": [],
+      "at_1006": [
+        "BUDGET_HALF_NOTICE"
+      ],
+      "at_1009": [
+        "CHECKPOINT_BUDGET_80"
+      ],
+      "at_1010": [
+        "STOP_BUDGET_EXHAUSTED"
+      ]
+    },
+    "budget_final": {
+      "task_status": "blocked",
+      "reason": "budget_exhausted",
+      "attempt_state": "stopped_budget",
+      "active_total": 0
+    }
+  },
+  "evidence_metrics": {
+    "totals": {
+      "tasks": 4,
+      "accepted": 1,
+      "accepted_unranked": 0,
+      "rejected": 0,
+      "local_verified": 1,
+      "local_exploit_proof": 1,
+      "unconfirmed": 1,
+      "blocked": 0,
+      "dead_end": 0,
+      "open": 0,
+      "tool_calls": 53,
+      "output_tokens": 11600,
+      "input_tokens": 0,
+      "failures_reported": 0,
+      "verified_facts": 2,
+      "verified_results": 3
+    },
+    "rows": [
+      {
+        "task_class": "solve",
+        "judge_contract": "local_exploit",
+        "tasks": 1,
+        "accepted": 0,
+        "accepted_unranked": 0,
+        "rejected": 0,
+        "local_verified": 0,
+        "local_exploit_proof": 1,
+        "unconfirmed": 0,
+        "blocked": 0,
+        "dead_end": 0,
+        "open": 0,
+        "tool_calls": 15,
+        "output_tokens": 3000,
+        "input_tokens": 0,
+        "cost_usd": 0.0,
+        "failures_reported": 0,
+        "verified_facts": 1,
+        "verified_results": 1,
+        "calls_per_accepted_platform": null,
+        "output_tokens_per_accepted_platform": null,
+        "calls_per_verified_result": 15.0,
+        "output_tokens_per_verified_result": 3000.0
+      },
+      {
+        "task_class": "solve",
+        "judge_contract": "local_verifier",
+        "tasks": 1,
+        "accepted": 0,
+        "accepted_unranked": 0,
+        "rejected": 0,
+        "local_verified": 1,
+        "local_exploit_proof": 0,
+        "unconfirmed": 0,
+        "blocked": 0,
+        "dead_end": 0,
+        "open": 0,
+        "tool_calls": 8,
+        "output_tokens": 1600,
+        "input_tokens": 0,
+        "cost_usd": 0.0,
+        "failures_reported": 0,
+        "verified_facts": 1,
+        "verified_results": 1,
+        "calls_per_accepted_platform": null,
+        "output_tokens_per_accepted_platform": null,
+        "calls_per_verified_result": 8.0,
+        "output_tokens_per_verified_result": 1600.0
+      },
+      {
+        "task_class": "solve",
+        "judge_contract": "platform",
+        "tasks": 2,
+        "accepted": 1,
+        "accepted_unranked": 0,
+        "rejected": 0,
+        "local_verified": 0,
+        "local_exploit_proof": 0,
+        "unconfirmed": 1,
+        "blocked": 0,
+        "dead_end": 0,
+        "open": 0,
+        "tool_calls": 30,
+        "output_tokens": 7000,
+        "input_tokens": 0,
+        "cost_usd": 0.0,
+        "failures_reported": 0,
+        "verified_facts": 0,
+        "verified_results": 1,
+        "calls_per_accepted_platform": 30.0,
+        "output_tokens_per_accepted_platform": 7000.0,
+        "calls_per_verified_result": 30.0,
+        "output_tokens_per_verified_result": 7000.0
+      }
+    ],
+    "statuses": {
+      "E1": "local_exploit_proof",
+      "L1": "local_verified",
+      "P1": "accepted",
+      "P2": "unconfirmed"
+    }
+  },
+  "failure_normalization_examples": {
+    "nonzero_shell": {
+      "category": "edit_no_match",
+      "exit_code": 1,
+      "is_error": false,
+      "recipe": "Re-read the current file region and copy the exact old_string from disk; do not edit from memory or from another agent's summary.",
+      "semantic_hint": ""
+    },
+    "activation_limit": {
+      "category": "activation_limit",
+      "exit_code": null,
+      "is_error": true,
+      "recipe": "Do not call subagent/send_message again. The dispatcher must queue until an active child finishes; reserve the last two slots for urgent verification/retry.",
+      "semantic_hint": "Concurrency capacity exhausted; queue the work."
+    },
+    "web_redirect": {
+      "category": "web_redirect",
+      "exit_code": null,
+      "is_error": true,
+      "recipe": "Follow the target URL named by the redirect directly in a new bounded request; do not loop on the original cross-origin URL.",
+      "semantic_hint": ""
+    }
+  }
+}

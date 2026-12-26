@@ -41,9 +41,9 @@ test('the flat row is a preset plugin entry, not a bundle-level row', () => {
   assert.ok(preset >= 0 && entry > preset, 'cli-full entry must sit inside preset-ctf.plugins')
 })
 
-test('the package exposes the preset entry subpath', () => {
+test('the package exposes the lazy preset entry subpath', () => {
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.exports['./cli-beta'], './plugins/cli-beta/index-full.mjs')
+  assert.equal(pkg.exports['./cli-beta'], './plugins/cli-beta/index-full-lazy.mjs')
 })
 
 test('the row registers the flat list in the preset scope without the removed when option', () => {

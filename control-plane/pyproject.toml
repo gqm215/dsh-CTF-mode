@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctf-control-plane"
+version = "0.1.0"
+description = "State-driven campaign control plane for CTF solve campaigns"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+ctfctl = "ctf_control_plane.cli:main"
+
+[tool.setuptools]
+packages = ["ctf_control_plane", "prompts"]
+
+[tool.setuptools.package-data]
+prompts = ["*.md"]

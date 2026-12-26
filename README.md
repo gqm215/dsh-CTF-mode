@@ -16,6 +16,15 @@ DeepSeek Harness（DSH）的 CTF 解题模式：**可安装的 DSH bundle（agen
 | `prompts/` | 装配提示词：短版（README 内置）+ 完整版（确认环境后装配工具链） |
 | `examples/` | 自然指令版实验提示词 |
 
+## v3：协作机制 0号（默认）
+
+分支 `v3-collab-control-plane` 在工具可靠性与兼容性之上收敛协作控制面：
+
+- **0号机制「受控战役小队」是当前默认、唯一已实现机制**：Lead只做决策/上传下达/验收与唯一平台提交，不做题、不拉题、不派题、不操作队列；控制面/中控负责拉题、建档、派题、队列、预算、心跳与证据账本；主解用强工具循环；本地结论独立审计，平台以上游回执为准。
+- **其他机制只列计划开发**：M1独立采样+oracle聚合、M2按需专家路由、M3持久工作者池、M4结构化辩论、M5分层/A2A联合。`ctfctl init --mechanism <非0>`返回`MECHANISM_NOT_AVAILABLE`，通过同质对照后才可开放。
+- 详细登记、证据与晋升条件：[docs/v3/COLLABORATION-MECHANISMS.md](docs/v3/COLLABORATION-MECHANISMS.md)；可执行原型/文档/23项测试位于[`control-plane/`](control-plane/README.md)。
+- 本分支同时收敛：[DSH 0.3.0-rc.5兼容与配置distro修复](docs/v3/TOOL-CALL-RELIABILITY.md)、CLI工具按Agent懒加载（`cli_tools`）、`run_script`与结构化ToolResult契约、CTF作用域WSL bash和shell路由守卫。迁移/兼容细节见[CHANGELOG](CHANGELOG.md)。
+
 ## 安装模式（DSH 插件管理 → 添加插件 → GitHub 地址）
 
 本仓库根目录就是可安装的 bundle 包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`）。
