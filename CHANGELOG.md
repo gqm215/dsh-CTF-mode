@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 — 2026-12-27
+
+- **Fix fresh bundle install validation.** The intentionally disabled host-plane
+  `ctf-wsl-bash` row now keeps its plugin `name` and full config (with `disabled: true`).
+  A disabled-only insert was rejected by DSH with `EntryValidationError: name is required`;
+  the row remains disabled so only the CTF preset sees WSL `bash`. Added bundle-row regression
+  tests and updated the reliability package-version assertion for stable `1.3.x` releases.
+
 ## 1.3.0 — 2026-12-27
 
 - **Collaboration mechanism #0 (default): Controlled Campaign.** Added the executable

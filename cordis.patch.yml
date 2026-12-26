@@ -14,7 +14,14 @@
 #          check preset-ctf.plugins for tool-bash-wsl + ctf-shell-routing
 - insert:
     - id: ctf-wsl-bash
+      name: ./plugins/wsl-bash.mjs
       disabled: true
+      config:
+        timeoutMs: 120000
+        defaultDistro: kali-linux
+        distroPreference: [kali-linux, Ubuntu-26.04, Ubuntu-22.04]
+        # Fresh WSL shells do not inherit Windows PATH edits; CTF toolchain first.
+        pathPrefix: 'export PATH="$HOME/CTF_Lab/Toolchain/bin:$HOME/.local/bin:$HOME/bin:$PATH"; '
 
 - insert:
     - id: preset-ctf

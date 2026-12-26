@@ -24,7 +24,7 @@ function fakeCtx(existing) {
 test('package exports the tool-reliability preset entry', () => {
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
   assert.equal(pkg.exports['./tool-reliability'], './plugins/tool-reliability/index.mjs')
-  assert.match(pkg.version, /^1\.3\.0-/)
+  assert.match(pkg.version, /^1\.3\.\d+$/)
 })
 
 test('the reliability row is inside the ctf preset, after preset-ctf', () => {
