@@ -6,6 +6,13 @@
   configured `distro` now drives its WSL specs (default `kali-linux`), so a host without the
   curated specs' `Ubuntu-26.04` build distro no longer fails with `WSL_E_DISTRO_NOT_FOUND`.
   Registration remains inside the `ctf` preset only.
+- **Lazy per-Agent CLI disclosure.** The CTF preset no longer puts 353 CLI ToolDefinitions in
+  every model request. Tools live in a per-Agent registry and the model activates only what it
+  needs through `cli_tools` (`{"names":[...]}` or `{"query":"..."}`); activated tools become
+  direct tools on the next model step. First-step tool count drops from 413 to 61 on the test
+  host; after activation the request carries 62 tools instead of 413. A trivial objdump task
+  used ~89k total tokens in 3 model steps (activation included) versus ~128k in 2 steps with
+  the flat list (measured from session logs on 2026-12-27).
 
 ## 1.2.3 — 2026-12-05
 
