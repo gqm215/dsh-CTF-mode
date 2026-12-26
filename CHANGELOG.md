@@ -9,10 +9,13 @@
 - **Lazy per-Agent CLI disclosure.** The CTF preset no longer puts 353 CLI ToolDefinitions in
   every model request. Tools live in a per-Agent registry and the model activates only what it
   needs through `cli_tools` (`{"names":[...]}` or `{"query":"..."}`); activated tools become
-  direct tools on the next model step. First-step tool count drops from 413 to 61 on the test
-  host; after activation the request carries 62 tools instead of 413. A trivial objdump task
-  used ~89k total tokens in 3 model steps (activation included) versus ~128k in 2 steps with
-  the flat list (measured from session logs on 2026-12-27).
+  direct tools on the next model step. Activated definitions keep `deferLoading: true`, so
+  DSH's addition-only route activates them through a developer `tool-addition` history block
+  instead of rewriting the immediate declaration list on every step. First-step tool count drops
+  from 413 to 61 on the test host; after activation the request carries 62 tools (1 deferred)
+  instead of 413 immediate tools. A trivial objdump task used ~89k total tokens in 3 model
+  steps (activation included) versus ~128k in 2 steps with the flat list (measured from session
+  logs on 2026-12-27).
 
 ## 1.2.3 — 2026-12-05
 
