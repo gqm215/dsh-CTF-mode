@@ -18,7 +18,7 @@ DeepSeek Harness（DSH）的 CTF 解题模式：**可安装的 DSH bundle（agen
 
 ## v3：协作机制 0号（默认）
 
-分支 `v3-collab-control-plane` 在工具可靠性与兼容性之上收敛协作控制面：
+v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性与兼容性之上加入协作控制面：
 
 - **0号机制「受控战役小队」是当前默认、唯一已实现机制**：Lead只做决策/上传下达/验收与唯一平台提交，不做题、不拉题、不派题、不操作队列；控制面/中控负责拉题、建档、派题、队列、预算、心跳与证据账本；主解用强工具循环；本地结论独立审计，平台以上游回执为准。
 - **其他机制只列计划开发**：M1独立采样+oracle聚合、M2按需专家路由、M3持久工作者池、M4结构化辩论、M5分层/A2A联合。`ctfctl init --mechanism <非0>`返回`MECHANISM_NOT_AVAILABLE`，通过同质对照后才可开放。
@@ -38,12 +38,12 @@ github:gqm215/dsh-CTF-mode
 **方式 B：钉住完整 commit（插件管理里可显示/执行 git 更新）**
 
 ```text
-github:gqm215/dsh-CTF-mode#54526947eb4eaedd6b2b3d75c4f5ed32bcd6448e
+github:gqm215/dsh-CTF-mode#8ddf6a73ad4a9119aa56cd3d2f99ed05a361f6cb
 ```
 
 **方式 C：本地目录**：把仓库根目录绝对路径填进「添加插件」。
 
-- 兼容性：`engines.dsh = "0.2.2-rc.5"`，即只承诺与本机当前 DSH 版本兼容；DSH 升级后需要重测并更新该字段。
+- 兼容性：`engines.dsh = "^0.3.0-rc.5"`，按 DSH 0.3.0-rc.5 兼容线验证；DSH 升级后需要重测并更新该字段。
 - 可选：发布到 npm 后可直接输包名 `dsh-ctf-mode` 安装；GitHub 来源方式不依赖 npm。
 
 安装后新建会话选择 **CTF** 预设。bundle 只安装预设；模式运行时仍需部署到 `~/.agents/ctf-mode/`：
@@ -92,9 +92,9 @@ copy mode\config.example.yaml 为 config.yaml
 
 依据与测量见 [`docs/DUAL-SHELL.md`](docs/DUAL-SHELL.md)。
 
-### 工具调用可靠性层（`feat/tool-call-reliability`）
+### 工具调用可靠性层（v1.3）
 
-该分支新增 `ctf-tool-reliability` preset 行与 `run_script` 工具（[设计说明](docs/v3/TOOL-CALL-RELIABILITY.md)）：
+本版本新增 `ctf-tool-reliability` preset 行与 `run_script` 工具（[设计说明](docs/v3/TOOL-CALL-RELIABILITY.md)）：
 
 - `bash` 在真实执行后即使退出0也明确返回 `[exit code: 0]`；默认启用 `pipefail`（不启用 `errexit`，可用 `pipefail: false` 关闭）。
 - `run_script` 支持 bash/Python/PowerShell，代码落受控临时脚本文件后按 argv 执行，避免内联引号/heredoc；返回退出码、信号、超时、分离stdout/stderr、可恢复spill引用与保守诊断线索。
