@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — v3-collab-control-plane (1.3.0-v3.0.0)
+## 1.3.0 — 2026-12-27
 
 - **Collaboration mechanism #0 (default): Controlled Campaign.** Added the executable
   `control-plane/` prototype: task-class/judge-contract separation, ticket queue with
@@ -18,7 +18,7 @@
   `^0.3.0-rc.5` and configured-distro fix, plus CLI wrapper experiments ending in the
   default-disable decision because adoption/benefit were not demonstrated. Kept CTF-scoped
   WSL bash, shell-routing guard and tool-reliability/`run_script`. Package version is
-  `1.3.0-v3.0.0`; `./cli-beta` points at the disabled dispatcher implementation for reference.
+  `1.3.0`; `./cli-beta` points at the disabled dispatcher implementation for reference.
 
 - **Structured ToolResult contract.** Tool results now expose `ok/status/error_class`, explicit
   `exit_code` (including `0`), `signal`, `timed_out`, `cancelled`, `duration_ms`, separate

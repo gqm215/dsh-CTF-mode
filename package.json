@@ -1,6 +1,6 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.3.0-v3.0.0",
+  "version": "1.3.0",
   "private": true,
   "description": "DSH CTF mode bundle: installs the 'ctf' agent preset with CTF-preset-scoped WSL `bash`, lazy CLI tool disclosure, structured tool-call reliability/`run_script`, a deterministic shell-routing guard, and the native Windows `pwsh`.",
   "type": "module",
