@@ -16,6 +16,12 @@
   instead of 413 immediate tools. A trivial objdump task used ~89k total tokens in 3 model
   steps (activation included) versus ~128k in 2 steps with the flat list (measured from session
   logs on 2026-12-27).
+- **Single stable `ctf_cli` dispatcher (current entry).** Replaces the activation-gated lazy
+  flow: every one of the 353 specs is callable from step one through one small tool, with no
+  per-Agent activation set and no result/call cap. `{"action":"run","tool":"objdump","args":{...}}`
+  dispatches to the real structured definition/executor; `schema` returns a tool's parameters and
+  `search` is an unlimited inventory lookup. This keeps the immediate CLI schema to one entry
+  that is present from the first request instead of 353 per-tool declarations.
 
 ## 1.2.3 — 2026-12-05
 
