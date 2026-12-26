@@ -1,5 +1,5 @@
 /**
- * wsl-bash — a host-plane `bash` tool that runs commands in WSL. The
+ * wsl-bash — the CTF-preset-scoped `bash` tool that runs commands in WSL. The
  * distribution is explicit: `distro` pins one, `distroPreference` picks the
  * first installed name, and a missing distro fails loudly instead of silently
  * using the WSL default.
@@ -12,10 +12,9 @@
  * The built-in `pwsh` tool keeps the Windows-native path; neither tool calls
  * the other.
  *
- * The row is idempotent: if any other plugin already registered a global
- * `bash` tool, this plugin registers nothing (it never shadows or duplicates
- * an existing shell). On non-Windows hosts it is a no-op, so the built-in
- * bash tool remains the one in charge.
+ * The preset row is idempotent within its scope: if a global `bash` tool already
+ * exists, this plugin registers nothing. On non-Windows hosts it is a no-op.
+ * The global profile does not mount this file; only preset-ctf does.
  *
  * Contract:
  *   - command: bash command string, executed by WSL bash (`bash -c`).
@@ -255,10 +254,12 @@ export function apply(ctx, config) {
   const definition = {
     name: 'bash',
     description: [
-      'Run Linux commands in WSL bash (default distro: kali-linux).',
-      '* The command is bash; paths are POSIX (`/mnt/d/...`); the Linux toolchain is on PATH.',
+      'Run Linux-only commands in WSL bash. This tool exists only in the CTF preset (default distro: kali-linux).',
+      '* Choose this only when the work genuinely needs a Linux-only binary, library, or filesystem (compilers, ELF/binutils/gdb, apt, /proc, Linux permissions, exploit/forensics tooling). For Windows files, configuration, processes, registry, services or Windows programs use the native read/grep/edit/write tools or `pwsh` instead.',
+      '* Do NOT use bash for generic file/text work on Windows paths (`cat`/`ls`/`grep`/`sed`/`find`/`head`/`tail` etc. under /mnt/<drive> or a Windows workdir); native tools or pwsh are faster and avoid the WSL round trip.',
+      '* The command is bash; paths inside WSL are POSIX (`/mnt/d/...` maps to D:\\). Never launch powershell.exe, cmd.exe, pwsh, or any Windows .exe from this tool, and never invoke wsl.exe from inside bash: the CTF routing guard rejects both before execution. Use the `distro` field to target another installed WSL distribution.',
       '* `distro` selects another installed WSL distro (e.g. `Ubuntu-26.04`, `Ubuntu-22.04`); the default is `kali-linux`.',
-      '* For Windows-native work use the `pwsh` tool. This tool never runs PowerShell; its command is parsed by bash only.',
+      '* This tool never runs PowerShell; its command is parsed by bash only. In CTF mode the routing guard also denies generic Windows file/text commands: only Linux-specific work on Windows-resident files is allowed through bash.',
       '* `workdir` accepts a Windows path (D:\\...), a /mnt/<drive>/... path, or another Linux path; Linux paths outside /mnt are entered with `cd` inside bash.',
       '* Each call is a fresh shell: cwd, variables and functions do not persist; pass `workdir` instead of `cd`.',
       '* Every completed command with a numeric exit ends with `[exit code: N]` (including 0). Without one, a signal ends with `[signal: NAME]` and a missing status is `[exit status unavailable]`; exit 0 is never fabricated. Timeouts keep output collected before the abort and end with `[timed out after Nms]`. Configuration errors (missing distro/launcher) return a `[config error]` line and the command does not run. Output may be truncated; run long commands with the jobs tool.',

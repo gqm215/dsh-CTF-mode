@@ -4,25 +4,17 @@
 # DeepSeek Harness, and the mode runtime (12 entries, knowledge pools,
 # blackboard, verification) lives in ~/.agents/ctf-mode/.
 #
-# Host-plane rows are `ctf-wsl-bash` (native WSL bash, distro-explicit:
-# default `kali-linux`; `distro` selects Ubuntu-26.04/22.04; the command is
-# parsed by bash only) and `ctf-cli-full` (2.x flat CLI inventory, scope: ctf).
-# The built-in `pwsh` remains the Windows-native shell. Both rows are idempotent
-# and no-op off Windows; an operator profile can mount the same plugins
-# host-wide and disable these rows by id.
+# The WSL `bash` tool and its routing guard are declared inside preset-ctf's
+# plugin list, so ONLY the CTF preset sees them. The host-plane `ctf-wsl-bash`
+# row is intentionally disabled: standard/other presets keep the original
+# Windows-native mechanism (built-in pwsh, no injected bash).
 #
 # Install: plugin_manager install_bundle target = this directory (absolute).
 # Verify:  plugin_manager list_plugins -> include:preset-ctf active;
-#          dsh --profile desktop --dump-config | grep -E 'preset-ctf|ctf-wsl-bash|ctf-cli-full'
+#          check preset-ctf.plugins for tool-bash-wsl + ctf-shell-routing
 - insert:
     - id: ctf-wsl-bash
-      name: ./plugins/wsl-bash.mjs
-      config:
-        timeoutMs: 120000
-        defaultDistro: kali-linux
-        distroPreference: [kali-linux, Ubuntu-26.04, Ubuntu-22.04]
-        # Fresh WSL shells do not inherit Windows PATH edits; CTF toolchain first.
-        pathPrefix: 'export PATH="$HOME/CTF_Lab/Toolchain/bin:$HOME/.local/bin:$HOME/bin:$PATH"; '
+      disabled: true
 
 - insert:
     - id: preset-ctf
@@ -50,9 +42,10 @@
                 - Supervision: when a supervisor/auditor subagent is active it only observes behavior discipline (scope, credentials, flag placement, duplicate sends, unauthorized tooling edits, process interference, false success claims). It must not gate submissions; treat its BREACH findings as an escalation to the Controller/user, and on failure produce a post-mortem (what rule broke, evidence, fix). Run `python ~/.agents/ctf-mode/bin/ctf-audit.py --game <g> --chal <c> [--session <id>]` before claiming a run complete and after any failure; exit 1 means a discipline breach.
                 - Single agent: work directly (C1). Once you have spawned a subagent you are the Controller (C2): only triage, dispatch, merge and supervision. No deep work and no long commands (<=30s per tool call; long commands via background jobs or a child). Dispatch, then END your turn: children report progress and completion as messages/notifications, and you act on those. Do not wait on a subagent's output: waiting adds no progress, and the child's report will arrive on its own. Waiting that a command itself needs (a blocking build, download or request) is normal: run the command as usual. Require every child to report once at start, at key milestones, immediately on a blocker, and once at completion with {claim, artifact, repro, evidence}; if a child stays quiet, send it one status request and, if it still does not answer, stop and replace it and record the stall. Keep messages short and accurate (send_message); when you end a turn, give the user the current status instead of leaving them with silence. Return to C1 only after all children settle and nothing is pending.
                 - Toolchain (this machine, measured 2026-11-26): three layers live outside this mode. Windows shims: `D:\CTF\Toolchain\bin` (ctf-doctor, ctf-doctor-all, ida, idat, jadx, tshark, vmrun, efind, es, burp, adb, ida-mcp); registry `D:\CTF\Toolchain\registry.json`; docs `D:\CTF\Toolchain\TOOLS.md` and `D:\CTF\AGENTS.md`. WSL Ubuntu-26.04: `~/CTF_Lab/Toolchain/bin` (ctf-py, ctf-doctor, angr-py, ghidra-headless + cmd symlinks); kali-linux likewise. Before deep tool use run `ctf-doctor-all` (or the per-side doctor); DOWN = that GUI/app is not running (IDA 13337, x64dbg 27042), not a failure. PATH additions apply only to fresh shells: use the shim or absolute path. MCP: angr 8765 and Ghidra 8766 (WSL services), IDA 13337, x64dbg 27042, Burp 9876 (Windows); probe with `D:\CTF\Toolchain\scripts\mcp_probe.py`. Full handoff and gaps: `~/.agents/ctf-mode/docs/TOOLCHAIN.md`. On another host (remote/VM), the same framework ships in this repository under `toolchain/`: clone the repo and run `toolchain/bootstrap.sh` (Linux/WSL) or `toolchain/bootstrap.ps1` (Windows) before solving; it builds that host's `<prefix>/bin`, registry, TOOLS.md and PATH marker from the tools actually installed, then runs `ctf-doctor`. If the local paths above do not exist, treat the host as portable and deploy from `toolchain/` first.
-                - Shell boundary (Windows): Linux/WSL work uses the `bash` tool (default distro `kali-linux`; pass `distro` to run `Ubuntu-26.04` or `Ubuntu-22.04` instead); Windows-native work uses `pwsh`. `bash` runs native bash inside WSL (never PowerShell); `pwsh` runs native PowerShell on Windows.
-                - Tool choice: a specific CLI tool beats `bash` when it matches the job — argv goes through unchanged, the right distro is pinned, and exit/stderr stay visible; keep `bash` for glue and for anything the tool list does not cover. Unsure of flags: call the tool with `--help` (or `-h`) instead of guessing; never build a tool command as a shell string.
-                - Tool map: reverse → `objdump`/`strings`/`readelf`/`rabin2`/`radare2`/`gdb`/`binwalk`/`upx`; pwn → `checksec`/`ROPgadget`/`one_gadget`/`pwn`/`qemu-user`; web → `ffuf`/`sqlmap`/`nuclei`/`httpx`/`whatweb`/`dirsearch`; forensics → `tshark`/`binwalk`/`volatility3`/`foremost`/`exiftool`/`steghide`/`zsteg`; crypto/misc → `python3_13`/`z3`. The same commands still work through `bash`.
+                - Shell boundary (Windows, CTF preset only): `bash` runs native WSL bash (default `kali-linux`; use `distro` for `Ubuntu-24.04`); `pwsh` runs native PowerShell on Windows. Other presets have no injected WSL bash. Choose by target and required toolchain, not by habit: (1) if native read/grep/glob/edit/write can do it, do not start a shell; (2) Windows-side files/config/processes/registry/services/Windows programs -> `pwsh`; (3) reserve `bash` for work that genuinely needs a Linux-only binary, library, or filesystem (compilers, ELF/binutils/gdb, apt, /proc, Linux permissions, exploit/forensics tooling). Generic `cat`/`ls`/`grep`/`sed`/`find`/`head`/`tail` on `/mnt/c`, `/mnt/e`, `E:\...` or a Windows cwd must use native tools or `pwsh`, not bash. When a two-sided utility (Python/curl/git) targets Windows files, default to the Windows-native path; use bash only when a concrete Linux dependency is known.
+                - Hard shell boundaries: never launch `powershell.exe`, `cmd.exe`, `pwsh`, or any Windows `.exe` from `bash`; never invoke `wsl.exe` from inside bash (use the `distro` parameter). Do not wrap ordinary Linux work with `wsl.exe` from `pwsh`; only WSL management/query commands (`--list`, `--status`, `--shutdown`, etc.) belong there. The CTF routing guard denies violations before execution and returns a routing error; read it and switch tools, do not try to bypass it.
+                - Tool choice: for Linux-only work a specific structured CLI tool beats `bash` when it matches the job — argv goes through unchanged, the right distro is pinned, and exit/stderr stay visible. Use `bash` only for Linux-only glue the structured tools do not cover. Unsure of flags: call with `--help` (or `-h`) instead of guessing; never build a tool command as a shell string.
+                - Tool map (run through `bash` only when the task actually needs the Linux tool/library): reverse → `objdump`/`strings`/`readelf`/`rabin2`/`radare2`/`gdb`/`binwalk`/`upx`; pwn → `checksec`/`ROPgadget`/`one_gadget`/`pwn`/`qemu-user`; web → `ffuf`/`sqlmap`/`nuclei`/`httpx`/`whatweb`/`dirsearch`; forensics → `tshark`/`binwalk`/`volatility3`/`foremost`/`exiftool`/`steghide`/`zsteg`; crypto/misc → `python3_13`/`z3`.
                 - Report honestly: mark unverified results `(unverified)`; state blocked as blocked with the concrete reason.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
@@ -66,6 +59,19 @@
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
             disabled: !!js process.platform !== 'win32'
+          # CTF-scoped only: WSL bash tool + deterministic routing guard.
+          # Neither exists in standard/other presets (host ctf-wsl-bash disabled).
+          - id: tool-bash-wsl
+            name: dsh-ctf-mode/wsl-bash
+            config:
+              wslExe: 'C:\Windows\System32\wsl.exe'
+              timeoutMs: 120000
+              defaultDistro: kali-linux
+              distroPreference: [kali-linux, Ubuntu-24.04]
+              pathPrefix: 'export PATH="/opt/ctf-tools/bin:$HOME/.local/bin:$PATH"; '
+              maxOutputBytes: 65536
+          - id: ctf-shell-routing
+            name: dsh-ctf-mode/shell-routing
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
