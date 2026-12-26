@@ -515,6 +515,12 @@ class TestCLI(Base):
         self.assertIn("**拉题与入账。**", console)
         self.assertIn("调用 `ctfctl dispatch`", console)
         self.assertIn("事件驱动，不忙等", console)
+        for role, brief in (("lead", lead), ("console", console),
+                            ("executor", ex), ("auditor", render_brief(svc, "auditor", task_id="P", worker="alice"))):
+            self.assertIn("目录卫生", brief, role)
+        self.assertIn("<category>/<challenge>", lead)
+        self.assertIn("<work-root>/<category>/<challenge>", ex)
+        self.assertIn("audit/", render_brief(svc, "auditor", task_id="P", worker="alice"))
 
 
 if __name__ == "__main__":

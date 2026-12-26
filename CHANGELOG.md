@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2 — 2026-12-27
+
+- **Workspace hygiene for every session and sub-session.** The CTF persona and all four
+  control-plane role prompts now treat clean directories as a shared obligation: classify first,
+  put different challenge categories in separate directories (`<work-root>/<category>/<challenge>/`,
+  optionally with `<contest>/`), keep scripts/evidence/outputs with their challenge, put disposable
+  scratch only in that challenge's `tmp/` and clean it, never mix categories or dump files in the
+  workspace/repo root, and never modify/delete other agents' artifacts. Legacy ctfboard runtime
+  path `runs/<game>/<chal>/` is unchanged. See `docs/v3/WORKSPACE-HYGIENE.md`.
+
 ## 1.3.1 — 2026-12-27
 
 - **Fix fresh bundle install validation.** The intentionally disabled host-plane

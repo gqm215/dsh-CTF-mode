@@ -22,6 +22,7 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 
 - **0号机制「受控战役小队」是当前默认、唯一已实现机制**：Lead只做决策/上传下达/验收与唯一平台提交，不做题、不拉题、不派题、不操作队列；控制面/中控负责拉题、建档、派题、队列、预算、心跳与证据账本；主解用强工具循环；本地结论独立审计，平台以上游回执为准。
 - **其他机制只列计划开发**：M1独立采样+oracle聚合、M2按需专家路由、M3持久工作者池、M4结构化辩论、M5分层/A2A联合。`ctfctl init --mechanism <非0>`返回`MECHANISM_NOT_AVAILABLE`，通过同质对照后才可开放。
+- **目录卫生是每个会话/子会话的义务**：不同题型放不同分类目录，按 `<work-root>/<category>/<challenge>/` 归属；临时文件只放题内 `tmp/` 并清理，不混放、不往工作区根丢 scratch、不删别人产物。详见[工作目录与题目录卫生](docs/v3/WORKSPACE-HYGIENE.md)。
 - 详细登记、证据与晋升条件：[docs/v3/COLLABORATION-MECHANISMS.md](docs/v3/COLLABORATION-MECHANISMS.md)；可执行原型/文档/23项测试位于[`control-plane/`](control-plane/README.md)。
 - 本分支同时收敛：[DSH 0.3.0-rc.5兼容与配置distro修复](docs/v3/TOOL-CALL-RELIABILITY.md)、`run_script`与结构化ToolResult契约、CTF作用域WSL bash和shell路由守卫。**CLI wrapper层（`ctf_cli`/`cli_tools`/353个per-tool wrapper）默认禁用**（`ctf-cli-full disabled: true`）：审计未发现自然采用或任务收益，实现保留供参考/测试但不加载；CTF preset使用原生文件工具、`pwsh`、`bash`和`run_script`。迁移/兼容细节见[CHANGELOG](CHANGELOG.md)。
 

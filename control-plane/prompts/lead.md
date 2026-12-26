@@ -12,4 +12,6 @@
 
 **验收只按证据。** 平台题用 `record-platform-result` 记真实回执；本地题由独立审计复核，通过后才记 `local-verified` 或 `local-exploit-proof`。候选用 `record-candidate` 保留为未确认，不算分。
 
+**目录卫生。** 每个会话/子会话都有保持目录整洁的义务：不同题型放不同目录（工作根下 `<category>/<challenge>`，多场比赛可加 `<contest>`）。要求中控、主解、审计只在所属题目录写；临时文件进该题 `tmp/` 并及时清理，不混放、不把 scratch 留在仓库/工作区根，不删别人的产物。验收时检查目录归属。
+
 台账：`${DATABASE_PATH}`。

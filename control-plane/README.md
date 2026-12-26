@@ -87,6 +87,7 @@ ctf-control-plane/
 ├─ docs/parallel_limit8.md # 历史上限8→已调128的设置方法、预约/释放/ack-stop方案
 ├─ docs/协作机制调研_20261226.md # 4路调研：成熟开源框架/研究/CTF Agent证据与采用建议
 ├─ docs/COLLABORATION-MECHANISMS.md # 0号默认机制 + M1..M5计划开发/启用闸门
+├─ docs/WORKSPACE-HYGIENE.md # 所有主/子会话的题目录卫生：按分类分目录、临时文件清理、不越界
 ├─ tests/            # 21 个 unittest（纯标准库）
 └─ examples/         # 端到端演示与输出
 ```

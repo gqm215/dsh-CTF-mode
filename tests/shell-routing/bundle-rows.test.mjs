@@ -33,3 +33,9 @@ test('persona does not advertise disabled CLI discovery tools', () => {
   assert.ok(!cordis.includes('ctf_cli'))
   assert.ok(!cordis.includes('cli_tools'))
 })
+
+test('CTF persona applies workspace hygiene to every session and sub-session', () => {
+  assert.ok(cordis.includes('Directory hygiene (every session and sub-session)'))
+  assert.ok(cordis.includes('<work-root>/<category>/<challenge>/'))
+  assert.ok(cordis.includes('Never mix categories'))
+})

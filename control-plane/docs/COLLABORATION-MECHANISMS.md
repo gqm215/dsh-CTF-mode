@@ -35,6 +35,7 @@
 - 预算/健康：报告超时/STALLED/无新事实checkpoint/连续无进展停止/预算50/80/100%/同失败指纹两次改法；事件驱动，不忙等。
 - 证据：`accepted`只来自平台`correct+ranked+receipt`；`unconfirmed`零分；`local_verified`/`local_exploit_proof`与Accepted分开；模型摘要不是原始证据。
 - 可调风格：`--profile lean|balanced|sprint|deep|solo`只是0号内部的节奏，不是其他协作机制；任意阈值、`--style-hint`可覆盖。
+- **目录卫生（所有主会话/子会话的义务）：** 不同题型放不同目录，按 `<work-root>/<category>/<challenge>/`（多场可加 `<contest>`）归属；脚本/证据/产物放所属题目录，临时文件仅放题内 `tmp/` 并及时清理；不混分类、不往仓库/工作区根丢 scratch、不删别人产物。详见[工作目录与题目录卫生](WORKSPACE-HYGIENE.md)。
 
 实现与验证：[README](../README.md)、[架构设计](architecture.md)、[协作机制调研](协作机制调研_20261226.md)、[交付报告](DELIVERY_REPORT.md)。
 
