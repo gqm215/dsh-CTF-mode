@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-27
+
+- **Current-host toolchain inventory.** Added `docs/v3/TOOLCHAIN-INVENTORY.md` (linked from README and the
+  full toolchain-assembly prompt): actual registries, entity/bin/script directories, per-kind tool lists,
+  PATH/Python/venv requirements, MCP preconditions and the 2026-12-26 doctor snapshot for the Windows host
+  (`E:\CTF\Toolchain`, 49 entries) and WSL `kali-linux` (`~/CTF_Lab/Toolchain`, 246 entries). Records that
+  legacy `D:\CTF` / Ubuntu-26.04 paths are historical and that Ubuntu-24.04 has no toolchain here.
+
 ## 1.3.1 — 2026-12-27
 
 - **Fix fresh bundle install validation.** The intentionally disabled host-plane
