@@ -3,6 +3,10 @@
 > 用途：把本提示词整段粘贴给一个**能执行命令的 Agent**（Windows / Linux / WSL 均可）。
 > 目标：先与用户确认环境与目录，再按「三层结构」装配工具链、连接完整框架，最后用 doctor 验收。
 > 本提示词只搭框架与接线，**不负责安装重型/授权软件**，除非用户在对话中逐项明确同意。
+>
+> 本机已装配现状（Windows `E:\CTF\Toolchain` + WSL `kali-linux`，含工具清单、目录与配置要求）见
+> [docs/v3/TOOLCHAIN-INVENTORY.md](../docs/v3/TOOLCHAIN-INVENTORY.md)。换机/远端/大改才重跑本提示词；
+> 在已装好的本机上先核对清单，不要重复安装或沿用旧的 `D:\CTF`、`Ubuntu-26.04` 口径。
 
 ---
 

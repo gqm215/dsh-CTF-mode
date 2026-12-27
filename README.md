@@ -109,6 +109,11 @@ copy mode\config.example.yaml 为 config.yaml
 2. **契约层**：`registry.json`（单一事实源）→ `bin/` 入口 shim → `doctor` 体检 → `TOOLS.md`。
 3. **认知层**：`AGENTS.md`、技能顶部「环境入口」块、`TOOLS.md` 指针；让 Agent「只走入口、不猜路径」。
 
+本机当前（2026-12-27 快照）已有的工具、工具链目录和配置要求见
+[docs/v3/TOOLCHAIN-INVENTORY.md](docs/v3/TOOLCHAIN-INVENTORY.md)：Windows 宿主 `E:\CTF\Toolchain`
+（49 条注册表、33 个入口）与 WSL `kali-linux` `/home/godfather/CTF_Lab/Toolchain`
+（246 条注册表、488 个入口），以及在非登录/其他用户 WSL 中的 PATH 前置条件。
+
 ### 步骤 1：部署基础框架（约 10 秒，只搭骨架）
 
 Linux / WSL：
