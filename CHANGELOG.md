@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased — native GitHub index
+## 1.4.1 — 2026-12-28
 
 - Add **index.json**, a DSH plugin-index format-1 document for **Discover**.
-  It lists the 1.3.0–1.4.0 release tags with their exact GitHub commits and
+  It lists release tags from 1.3.0 onward with their exact GitHub commits and
   `engines.dsh`. Installing 1.4.0 from this index creates a native Git-pinned
   copy; a later compatible version in the index is marked `update: true` by
   DSH and can be installed through native `pluginManager.updateBundle`.
