@@ -52,9 +52,10 @@ https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
 dsh-ctf-mode
 ```
 
-从 npm registry 安装后，发布新版本即可由原生“版本信息 / 更新”自动发现。
-`v1.4.0` 的 npm 包正在首次发布的 staged 流程中，批准上线后才可从 registry 安装；
-这只是发布渠道，不需要为 GitHub 索引方式注册 npm。
+从 npm registry 安装后，发布新版本即可由原生“版本信息 / 更新”自动发现，
+**“我的”已安装详情页会直接显示更新按钮**。`v1.4.0`、`v1.4.1` 已发布在
+官方 npm registry，并已同步到 npmmirror；这只是可选发布渠道，不需要为
+GitHub 原生索引方式注册 npm。
 
 **方式 C：跟随 main（不会出现在原生版本列表，需要时手动重装）**
 
