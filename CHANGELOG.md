@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.5 — 2026-12-28
+
+- Update-test target for the fixed 1.4.4 GitHub detail client. No additional
+  behavior changes.
+
 ## 1.4.4 — 2026-12-28
 
 - Fix Client discovery for the installed-detail GitHub update action. DSH's
