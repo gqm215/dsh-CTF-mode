@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.2 — 2026-12-28
+
+- **GitHub update button on the installed detail page.** DSH 0.4.0-rc.1's
+  native installed view only renders registry update buttons; its
+  `pluginMarket` already marks newer compatible Git-index commits as
+  `update: true` for Discover. The package now ships a thin native-client
+  action for its own detail page: the Host asks the native `pluginMarket`
+  for the already-computed Git update target and the button calls native
+  `pluginManager.updateBundle`. npm installs keep using DSH's own button and
+  the bridge stays hidden for them. No extra bundle or third-party updater is
+  installed.
+- The native index URL is supplied by this package Host (jsDelivr mirror);
+  a missing/disabled plugin market simply hides the bridge button.
+
 ## 1.4.1 — 2026-12-28
 
 - Add **index.json**, a DSH plugin-index format-1 document for **Discover**.

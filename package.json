@@ -1,11 +1,18 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "DSH CTF mode bundle: installs the 'ctf' agent preset with CTF-preset-scoped WSL `bash`, structured tool-call reliability/`run_script`, a deterministic shell-routing guard, and the native Windows `pwsh`; experimental CLI wrapper rows are disabled by default.",
   "type": "module",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
     }
   },
   "engines": {
@@ -38,10 +45,13 @@
     "./cli-beta": "./plugins/cli-beta/index-full-dispatch.mjs",
     "./tool-reliability": "./plugins/tool-reliability/index.mjs",
     "./shell-routing": "./plugins/ctf-shell-routing.mjs",
-    "./wsl-bash": "./plugins/wsl-bash.mjs"
+    "./wsl-bash": "./plugins/wsl-bash.mjs",
+    "./github-detail": "./plugins/github-detail.mjs",
+    "./client": "./client.js"
   },
   "files": [
     "CHANGELOG.md",
+    "client.js",
     "index.json",
     "README.md",
     "control-plane",

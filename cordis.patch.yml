@@ -13,6 +13,12 @@
 # Verify:  plugin_manager list_plugins -> include:preset-ctf active;
 #          check preset-ctf.plugins for tool-bash-wsl + ctf-shell-routing
 - insert:
+    - id: ctf-mode-github-detail
+      name: dsh-ctf-mode/github-detail
+      config:
+        indexUrl: https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
+
+- insert:
     - id: ctf-wsl-bash
       name: ./plugins/wsl-bash.mjs
       disabled: true
