@@ -42,6 +42,7 @@
   },
   "files": [
     "CHANGELOG.md",
+    "index.json",
     "README.md",
     "control-plane",
     "cordis.patch.yml",

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — native GitHub index
+
+- Add **index.json**, a DSH plugin-index format-1 document for **Discover**.
+  It lists the 1.3.0–1.4.0 release tags with their exact GitHub commits and
+  `engines.dsh`. Installing 1.4.0 from this index creates a native Git-pinned
+  copy; a later compatible version in the index is marked `update: true` by
+  DSH and can be installed through native `pluginManager.updateBundle`.
+- Add `tools/build-plugin-index.mjs` to regenerate the index from pushed tags.
+  This is a Git-index workflow; npm publishing remains an optional distribution
+  channel and is not needed for Discover updates.
+
 ## 1.4.0 — 2026-12-28
 
 - **npm distribution.** Publish the bundle as the public `dsh-ctf-mode`

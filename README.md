@@ -25,35 +25,53 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 - 详细登记、证据与晋升条件：[docs/v3/COLLABORATION-MECHANISMS.md](docs/v3/COLLABORATION-MECHANISMS.md)；可执行原型/文档/23项测试位于[`control-plane/`](control-plane/README.md)。
 - 本分支同时收敛：[DSH 0.3.0-rc.5兼容与配置distro修复](docs/v3/TOOL-CALL-RELIABILITY.md)、`run_script`与结构化ToolResult契约、CTF作用域WSL bash和shell路由守卫。**CLI wrapper层（`ctf_cli`/`cli_tools`/353个per-tool wrapper）默认禁用**（`ctf-cli-full disabled: true`）：审计未发现自然采用或任务收益，实现保留供参考/测试但不加载；CTF preset使用原生文件工具、`pwsh`、`bash`和`run_script`。迁移/兼容细节见[CHANGELOG](CHANGELOG.md)。
 
-## 安装模式（DSH 插件管理 → 添加插件）
+## 安装模式（DSH 插件管理）
 
 本仓库根目录就是可安装的 bundle 包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`）。
 
-**方式 A：npm（推荐，原生自动更新）**
+**方式 A：原生插件索引（推荐；GitHub 分发，不需要 npm 账号）**
+
+在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json)：
+
+```text
+https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json
+```
+
+在 **发现** 中搜索 **CTF 模式** 并安装。DSH 会按索引里的完整提交安装固定 Git
+副本；索引列出更高版本和同仓库的新提交后，发现页卡片会由原生的更新流程显示
+**更新**，不需要额外安装更新插件。索引格式为 DSH format 1，源文件是仓库根部
+的 [index.json](index.json)。
+
+维护流程：推送新版本提交和 `vX.Y.Z` 标签后运行 `node tools/build-plugin-index.mjs`，
+提交并推送根部的 `index.json`。索引同时列出当前 DSH 兼容范围和各版本固定提交；
+旧版本可以显示在列表中，但只有与当前 DSH 兼容的版本会成为默认更新目标。
+
+**方式 B：npm registry（已登录并有发布凭据时可用）**
 
 ```text
 dsh-ctf-mode
 ```
 
-从 npm registry 安装后，发布新版本即可由 DSH 原生插件管理的“版本信息 /
-更新”发现，不需要额外更新插件。`v1.4.0` 起提供公开包。
+从 npm registry 安装后，发布新版本即可由原生“版本信息 / 更新”自动发现。
+`v1.4.0` 的 npm 包正在首次发布的 staged 流程中，批准上线后才可从 registry 安装；
+这只是发布渠道，不需要为 GitHub 索引方式注册 npm。
 
-**方式 B：跟随 main（不会出现在原生版本列表，需要时手动重装）**
+**方式 C：跟随 main（不会出现在原生版本列表，需要时手动重装）**
 
 ```text
 github:gqm215/dsh-CTF-mode
 ```
 
-**方式 C：钉住完整 commit（仅手动指定新的完整提交）**
+**方式 D：钉住完整 commit（仅手动指定新的完整提交）**
 
 ```text
 github:gqm215/dsh-CTF-mode#01b31e1e85636d91b109527d603a0789a0fff4f2
 ```
 
-Git 安装不是 npm 版本源：DSH 不会自动比较仓库标签，原生管理器只能在调用方给出
-新的完整提交规格时执行 Git 更新。想跟随新版本标签，请使用方式 A。
+未经索引的裸 Git 安装不会自动比较仓库标签：原生管理器只能在调用方给出新的完整
+提交规格时执行 Git 更新。想跟随新版本标签，请使用方式 A 的原生索引。
 
-**方式 D：本地目录**：把仓库根目录绝对路径填进「添加插件」。这只适合开发，原生
+**方式 E：本地目录**：把仓库根目录绝对路径填进「添加插件」。这只适合开发，原生
 管理器不会自动更新本地链接。
 
 - 兼容性：`engines.dsh = "^0.3.0-rc.5 || ^0.4.0-rc.1"`；更旧的 DSH 及其他版本线仍需实测后更新该字段。

@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "title": {
+    "en": "gqm215 DSH plugins",
+    "zh": "gqm215 DSH 插件"
+  },
+  "description": {
+    "en": "Native DSH plugin releases published from gqm215 repositories.",
+    "zh": "由 gqm215 仓库发布的 DSH 原生插件版本索引。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-ctf-mode",
+      "title": {
+        "en": "CTF Mode",
+        "zh": "CTF 模式"
+      },
+      "description": {
+        "en": "A CTF solving preset with resident skills, scoped WSL bash, structured tool results, and a collaboration control plane.",
+        "zh": "面向 CTF 解题的 DSH 预设：常驻技能、作用域 WSL bash、结构化工具结果与协作控制面。"
+      },
+      "icon": "https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/icon.svg",
+      "author": "gqm215",
+      "homepage": "https://github.com/gqm215/dsh-CTF-mode#readme",
+      "repository": {
+        "url": "https://github.com/gqm215/dsh-CTF-mode"
+      },
+      "versions": [
+        {
+          "version": "1.4.0",
+          "publishTimestamp": 1798450502,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gqm215/dsh-CTF-mode",
+            "commit": "fedab415f689e35487a26ce0519919368f630b8a"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
+          }
+        },
+        {
+          "version": "1.3.1",
+          "publishTimestamp": 1798305951,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gqm215/dsh-CTF-mode",
+            "commit": "01b31e1e85636d91b109527d603a0789a0fff4f2"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.5"
+          }
+        },
+        {
+          "version": "1.3.0",
+          "publishTimestamp": 1798305600,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gqm215/dsh-CTF-mode",
+            "commit": "8ddf6a73ad4a9119aa56cd3d2f99ed05a361f6cb"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
