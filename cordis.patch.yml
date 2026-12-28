@@ -14,9 +14,9 @@
 #          check preset-ctf.plugins for tool-bash-wsl + ctf-shell-routing
 - insert:
     - id: ctf-mode-github-detail
-      name: dsh-ctf-mode/github-detail
+      name: ./plugins/github-detail.mjs
       config:
-        indexUrl: https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
+        indexUrl: https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
 
 - insert:
     - id: ctf-wsl-bash

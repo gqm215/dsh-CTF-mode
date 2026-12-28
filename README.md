@@ -31,16 +31,18 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 
 **方式 A：原生插件索引（推荐；GitHub 分发，不需要 npm 账号）**
 
-在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json)：
+在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json)：
 
 ```text
-https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
+https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
 ```
 
 在 **发现** 中搜索 **CTF 模式** 并安装。DSH 会按索引里的完整提交安装固定 Git
 副本；索引列出更高版本和同仓库的新提交后，发现页卡片会由原生的更新流程显示
-**更新**，不需要额外安装更新插件。索引格式为 DSH format 1，源文件是仓库根部
-的 [index.json](index.json)。
+**更新**，不需要额外安装更新插件。`v1.4.4` 起，Git 安装的“我的”详情页也由
+包内自带的轻量 Client 桥接显示同一原生更新目标（Host 只读取
+`pluginMarket` 已判定的 `update: true`，执行仍调用 `pluginManager.updateBundle`）。
+索引格式为 DSH format 1，源文件是仓库根部的 [index.json](index.json)。
 
 维护流程：推送新版本提交和 `vX.Y.Z` 标签后运行 `node tools/build-plugin-index.mjs`，
 提交并推送根部的 `index.json`。索引同时列出当前 DSH 兼容范围和各版本固定提交；

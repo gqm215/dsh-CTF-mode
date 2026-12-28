@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.4 — 2026-12-28
+
+- Fix Client discovery for the installed-detail GitHub update action. DSH's
+  client-module scanner ignores package subpath Loader rows when associating a
+  `dsh.client` bundle; mount the bridge by relative file
+  (`./plugins/github-detail.mjs`) so its package root is discovered.
+- Use the responsive Fastly jsDelivr edge for the native index. The previous
+  GCore edge served a stale pre-1.4.2 copy despite upstream main being fresh.
+
 ## 1.4.3 — 2026-12-28
 
 - Compatibility release used to exercise the installed-detail GitHub update
