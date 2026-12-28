@@ -1,7 +1,6 @@
 {
   "name": "dsh-ctf-mode",
-  "version": "1.3.1",
-  "private": true,
+  "version": "1.4.0",
   "description": "DSH CTF mode bundle: installs the 'ctf' agent preset with CTF-preset-scoped WSL `bash`, structured tool-call reliability/`run_script`, a deterministic shell-routing guard, and the native Windows `pwsh`; experimental CLI wrapper rows are disabled by default.",
   "type": "module",
   "dsh": {
@@ -10,7 +9,27 @@
     }
   },
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
+  },
+  "license": "UNLICENSED",
+  "author": "gqm215",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gqm215/dsh-CTF-mode.git"
+  },
+  "homepage": "https://github.com/gqm215/dsh-CTF-mode#readme",
+  "bugs": {
+    "url": "https://github.com/gqm215/dsh-CTF-mode/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "ctf"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "exports": {
     ".": "./plugins/wait-control.js",

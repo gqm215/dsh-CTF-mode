@@ -25,26 +25,38 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 - 详细登记、证据与晋升条件：[docs/v3/COLLABORATION-MECHANISMS.md](docs/v3/COLLABORATION-MECHANISMS.md)；可执行原型/文档/23项测试位于[`control-plane/`](control-plane/README.md)。
 - 本分支同时收敛：[DSH 0.3.0-rc.5兼容与配置distro修复](docs/v3/TOOL-CALL-RELIABILITY.md)、`run_script`与结构化ToolResult契约、CTF作用域WSL bash和shell路由守卫。**CLI wrapper层（`ctf_cli`/`cli_tools`/353个per-tool wrapper）默认禁用**（`ctf-cli-full disabled: true`）：审计未发现自然采用或任务收益，实现保留供参考/测试但不加载；CTF preset使用原生文件工具、`pwsh`、`bash`和`run_script`。迁移/兼容细节见[CHANGELOG](CHANGELOG.md)。
 
-## 安装模式（DSH 插件管理 → 添加插件 → GitHub 地址）
+## 安装模式（DSH 插件管理 → 添加插件）
 
 本仓库根目录就是可安装的 bundle 包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`）。
 
-**方式 A：跟随 main（每次更新后重装即生效）**
+**方式 A：npm（推荐，原生自动更新）**
+
+```text
+dsh-ctf-mode
+```
+
+从 npm registry 安装后，发布新版本即可由 DSH 原生插件管理的“版本信息 /
+更新”发现，不需要额外更新插件。`v1.4.0` 起提供公开包。
+
+**方式 B：跟随 main（不会出现在原生版本列表，需要时手动重装）**
 
 ```text
 github:gqm215/dsh-CTF-mode
 ```
 
-**方式 B：钉住完整 commit（插件管理里可显示/执行 git 更新）**
+**方式 C：钉住完整 commit（仅手动指定新的完整提交）**
 
 ```text
 github:gqm215/dsh-CTF-mode#01b31e1e85636d91b109527d603a0789a0fff4f2
 ```
 
-**方式 C：本地目录**：把仓库根目录绝对路径填进「添加插件」。
+Git 安装不是 npm 版本源：DSH 不会自动比较仓库标签，原生管理器只能在调用方给出
+新的完整提交规格时执行 Git 更新。想跟随新版本标签，请使用方式 A。
 
-- 兼容性：`engines.dsh = "^0.3.0-rc.5"`，按 DSH 0.3.0-rc.5 兼容线验证；DSH 升级后需要重测并更新该字段。
-- 可选：发布到 npm 后可直接输包名 `dsh-ctf-mode` 安装；GitHub 来源方式不依赖 npm。
+**方式 D：本地目录**：把仓库根目录绝对路径填进「添加插件」。这只适合开发，原生
+管理器不会自动更新本地链接。
+
+- 兼容性：`engines.dsh = "^0.3.0-rc.5 || ^0.4.0-rc.1"`；更旧的 DSH 及其他版本线仍需实测后更新该字段。
 
 安装后新建会话选择 **CTF** 预设。bundle 只安装预设；模式运行时仍需部署到 `~/.agents/ctf-mode/`：
 

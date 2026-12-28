@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 — 2026-12-28
+
+- **npm distribution.** Publish the bundle as the public `dsh-ctf-mode`
+  package so DeepSeek Harness can install it from a standard registry and use
+  its native version listing and update button. Add package source, issue and
+  homepage metadata; no plugin code is changed for publication.
+- **DSH 0.4.0-rc.1 compatibility declaration.** `engines.dsh` now accepts both
+  `^0.3.0-rc.5` and `^0.4.0-rc.1`. The Windows desktop host was used to verify
+  installation and activation of this registry release.
+
 ## Unreleased — 2026-12-27
 
 - **Current-host toolchain inventory.** Added `docs/v3/TOOLCHAIN-INVENTORY.md` (linked from README and the
