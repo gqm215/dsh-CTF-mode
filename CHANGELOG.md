@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3 — 2026-12-28
+
+- Compatibility release used to exercise the installed-detail GitHub update
+  action against the published 1.4.2 release. No new behavior is added here.
+
 ## 1.4.2 — 2026-12-28
 
 - **GitHub update button on the installed detail page.** DSH 0.4.0-rc.1's
