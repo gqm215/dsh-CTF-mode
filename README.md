@@ -31,10 +31,10 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 
 **方式 A：原生插件索引（推荐；GitHub 分发，不需要 npm 账号）**
 
-在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json)：
+在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json)：
 
 ```text
-https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json
+https://gcore.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
 ```
 
 在 **发现** 中搜索 **CTF 模式** 并安装。DSH 会按索引里的完整提交安装固定 Git
