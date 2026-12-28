@@ -16,7 +16,7 @@
     - id: ctf-mode-github-detail
       name: ./plugins/github-detail.mjs
       config:
-        indexUrl: https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
+        indexUrl: https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json
 
 - insert:
     - id: ctf-wsl-bash

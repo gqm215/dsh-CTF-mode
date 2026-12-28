@@ -31,15 +31,15 @@ v1.3（由 `v3-collab-control-plane` 收敛，现为 main）在工具可靠性�
 
 **方式 A：原生插件索引（推荐；GitHub 分发，不需要 npm 账号）**
 
-在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json)：
+在 **插件 → 发现 → 管理索引源** 添加本仓库维护的[原生索引](https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json)：
 
 ```text
-https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json
+https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json
 ```
 
 在 **发现** 中搜索 **CTF 模式** 并安装。DSH 会按索引里的完整提交安装固定 Git
 副本；索引列出更高版本和同仓库的新提交后，发现页卡片会由原生的更新流程显示
-**更新**，不需要额外安装更新插件。`v1.4.4` 起，Git 安装的“我的”详情页也由
+**更新**，不需要额外安装更新插件。`v1.3.2` 起，Git 安装的“我的”详情页也由
 包内自带的轻量 Client 桥接显示同一原生更新目标（Host 只读取
 `pluginMarket` 已判定的 `update: true`，执行仍调用 `pluginManager.updateBundle`）。
 索引格式为 DSH format 1，源文件是仓库根部的 [index.json](index.json)。
@@ -55,9 +55,9 @@ dsh-ctf-mode
 ```
 
 从 npm registry 安装后，发布新版本即可由原生“版本信息 / 更新”自动发现，
-**“我的”已安装详情页会直接显示更新按钮**。`v1.4.0`、`v1.4.1` 已发布在
-官方 npm registry，并已同步到 npmmirror；这只是可选发布渠道，不需要为
-GitHub 原生索引方式注册 npm。
+**“我的”已安装详情页会直接显示更新按钮**。npm 与 GitHub 以同一个
+`v1.3.2` 标签为发布版本，npm registry 的 `latest` 也指向 `1.3.2`；
+这只是可选发布渠道，不需要为 GitHub 原生索引方式注册 npm。
 
 **方式 C：跟随 main（不会出现在原生版本列表，需要时手动重装）**
 

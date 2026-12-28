@@ -11,7 +11,7 @@ export const inject = ['webServer', 'pluginManager']
 const TARGET = 'dsh-ctf-mode'
 const STATUS = '/__ctf-mode-github-update/status'
 const APPLY = '/__ctf-mode-github-update/apply'
-const DEFAULT_INDEX = 'https://fastly.jsdelivr.net/gh/gqm215/dsh-CTF-mode@main/index.json'
+const DEFAULT_INDEX = 'https://raw.githubusercontent.com/gqm215/dsh-CTF-mode/main/index.json'
 
 function send(res, status, value) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })

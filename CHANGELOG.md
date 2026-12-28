@@ -1,58 +1,31 @@
 # Changelog
 
-## 1.4.5 — 2026-12-28
+## 1.3.2 — 2026-12-28
 
-- Update-test target for the fixed 1.4.4 GitHub detail client. No additional
-  behavior changes.
+This is the single official release containing the compatibility, packaging
+and update work validated during 2026-12-28. Temporary `1.4.x` test tags and
+npm publications were withdrawn; GitHub `v1.3.2` is authoritative and its
+same-version npm package is the only current `latest`.
 
-## 1.4.4 — 2026-12-28
-
-- Fix Client discovery for the installed-detail GitHub update action. DSH's
-  client-module scanner ignores package subpath Loader rows when associating a
-  `dsh.client` bundle; mount the bridge by relative file
-  (`./plugins/github-detail.mjs`) so its package root is discovered.
-- Use the responsive Fastly jsDelivr edge for the native index. The previous
-  GCore edge served a stale pre-1.4.2 copy despite upstream main being fresh.
-
-## 1.4.3 — 2026-12-28
-
-- Compatibility release used to exercise the installed-detail GitHub update
-  action against the published 1.4.2 release. No new behavior is added here.
-
-## 1.4.2 — 2026-12-28
-
-- **GitHub update button on the installed detail page.** DSH 0.4.0-rc.1's
-  native installed view only renders registry update buttons; its
-  `pluginMarket` already marks newer compatible Git-index commits as
-  `update: true` for Discover. The package now ships a thin native-client
-  action for its own detail page: the Host asks the native `pluginMarket`
-  for the already-computed Git update target and the button calls native
-  `pluginManager.updateBundle`. npm installs keep using DSH's own button and
-  the bridge stays hidden for them. No extra bundle or third-party updater is
-  installed.
-- The native index URL is supplied by this package Host (jsDelivr mirror);
-  a missing/disabled plugin market simply hides the bridge button.
-
-## 1.4.1 — 2026-12-28
-
-- Add **index.json**, a DSH plugin-index format-1 document for **Discover**.
-  It lists release tags from 1.3.0 onward with their exact GitHub commits and
-  `engines.dsh`. Installing 1.4.0 from this index creates a native Git-pinned
-  copy; a later compatible version in the index is marked `update: true` by
-  DSH and can be installed through native `pluginManager.updateBundle`.
-- Add `tools/build-plugin-index.mjs` to regenerate the index from pushed tags.
-  This is a Git-index workflow; npm publishing remains an optional distribution
-  channel and is not needed for Discover updates.
-
-## 1.4.0 — 2026-12-28
-
-- **npm distribution.** Publish the bundle as the public `dsh-ctf-mode`
-  package so DeepSeek Harness can install it from a standard registry and use
-  its native version listing and update button. Add package source, issue and
-  homepage metadata; no plugin code is changed for publication.
-- **DSH 0.4.0-rc.1 compatibility declaration.** `engines.dsh` now accepts both
-  `^0.3.0-rc.5` and `^0.4.0-rc.1`. The Windows desktop host was used to verify
-  installation and activation of this registry release.
+- **DSH 0.4.0-rc.1 compatibility and npm distribution.** `engines.dsh` accepts
+  both `^0.3.0-rc.5` and `^0.4.0-rc.1`. The package is published publicly to
+  the official npm registry as `dsh-ctf-mode@1.3.2`, with source/license
+  metadata. npm installs get DSH's native installed-detail update button.
+- **Native GitHub plugin index.** `index.json` is a DSH format-1 Discover
+  index built by `tools/build-plugin-index.mjs` from release tags. Each entry
+  pins the exact GitHub commit and declares `engines.dsh`. The included
+  GitHub Actions workflow refreshes it on version tags.
+- **GitHub updates on the installed detail page.** DSH 0.4.0-rc.1 only draws
+  registry updates there; `pluginMarket` already computes Git-index updates
+  for Discover. The package's own tiny Client action bridges that decision:
+  the Host reads the native `update: true` target and invokes native
+  `pluginManager.updateBundle`. It appears only for Git-pinned installs, uses
+  no separate installed updater, and stays absent for npm installs to avoid
+  duplicate buttons. The bridge is mounted by relative file so the DSH
+  client-module scanner discovers the package's `dsh.client` bundle.
+- **Testing.** Verified npm publication and mirror synchronization, native Git
+  install/update selection, four bridge contract tests, and real-screen
+  visibility of the Git installed-detail update button.
 
 ## Unreleased — 2026-12-27
 
