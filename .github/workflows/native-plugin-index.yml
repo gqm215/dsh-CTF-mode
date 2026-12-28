@@ -1,0 +1,44 @@
+name: Refresh native plugin index
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-plugin-index
+  cancel-in-progress: false
+
+jobs:
+  refresh-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main with release tags
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Regenerate index from release tags
+        run: node tools/build-plugin-index.mjs
+
+      - name: Commit and push if the index changed
+        run: |
+          if git diff --quiet -- index.json; then
+            echo "index.json already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "chore: refresh native plugin index"
+          git push origin HEAD:main
