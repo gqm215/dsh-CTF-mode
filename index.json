@@ -27,6 +27,18 @@
       },
       "versions": [
         {
+          "version": "1.4.4",
+          "publishTimestamp": 1798457874,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gqm215/dsh-CTF-mode",
+            "commit": "c3f338d81bbaebe28ff7148b4558f3785be95654"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
+          }
+        },
+        {
           "version": "1.4.3",
           "publishTimestamp": 1798456495,
           "source": {
